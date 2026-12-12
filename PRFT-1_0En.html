@@ -1,0 +1,4084 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRFT 1-0Do</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100%;
+      background: black;
+      color: white;
+      font-family: sans-serif;
+      text-align: center;
+      font-size: calc(10px + 1vw);
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: block;
+      background: black;
+      z-index: 0;
+      touch-action: none;
+    }
+
+    button,
+    label,
+    input {
+      font-size: 1em;
+      padding: 0.45em 0.8em;
+      margin: 4px;
+      position: relative;
+      z-index: 2;
+    }
+
+    #ui-wrapper {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+      gap: 0.7em;
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 0;
+      z-index: 2;
+      pointer-events: none;
+      padding-top: 0.15em;
+    }
+
+    #ui-wrapper h2,
+    #ui-wrapper #label {
+      margin: 0;
+      line-height: 1.05;
+    }
+
+    #ui-wrapper #label::before {
+      content: "| ";
+    }
+
+
+    #left-buttons {
+      position: fixed;
+      top: 3.2em;
+      left: 0.35em;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      z-index: 2;
+      width: 6.75em;
+      pointer-events: auto;
+      font-size: 0.72em;
+    }
+
+    #right-sliders {
+      position: fixed;
+      top: 3.8em;
+      right: 0.35em;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      z-index: 2;
+      width: 7em;
+      pointer-events: auto;
+      text-align: center;
+      font-size: 0.72em;
+    }
+
+    #left-buttons button {
+      width: 100%;
+    }
+
+    #right-sliders input[type="range"] {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    #left-buttons button {
+      padding: 0.35em 0.25em;
+      margin: 2px;
+      white-space: normal;
+      line-height: 1.05;
+    }
+
+    #right-sliders label {
+      font-size: 0.95em;
+      line-height: 1.05;
+      margin-top: 0.25em;
+    }
+
+    #right-sliders input[type="range"] {
+      margin: 1px 0 4px 0;
+      padding: 0;
+    }
+
+    .compactLabel {
+      padding: 0;
+      margin: 1px 4px;
+    }
+
+    #particleEditorOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.72);
+      pointer-events: auto;
+    }
+
+    #particleEditorPanel {
+      width: min(96vw, 980px);
+      max-height: 88vh;
+      overflow: auto;
+      box-sizing: border-box;
+      padding: 0.8em;
+      border: 1px solid #777;
+      border-radius: 8px;
+      background: #111;
+      color: white;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    #particleEditorHeader {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7em;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.6em;
+    }
+
+    #particleEditorHeader input {
+      width: 5em;
+      padding: 0.25em;
+      margin: 0 0.25em;
+      font-size: 1em;
+    }
+
+    #particleEditorRows {
+      display: grid;
+      gap: 0.35em;
+    }
+
+    .particleEditRow {
+      display: grid;
+      grid-template-columns: 3.2em repeat(7, minmax(5.2em, 1fr));
+      gap: 0.3em;
+      align-items: center;
+    }
+
+    .particleEditRow input {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 0.25em;
+      margin: 0;
+      font-size: 1em;
+    }
+
+    .particleEditHead {
+      font-size: 0.9em;
+      opacity: 0.85;
+      text-align: center;
+    }
+
+    #particleEditorActions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5em;
+      margin-top: 0.8em;
+    }
+
+    #particleEditorActions button {
+      font-size: 1em;
+      padding: 0.45em 0.9em;
+      margin: 0;
+    }
+
+    @media (max-width: 760px) {
+      .particleEditRow {
+        grid-template-columns: 2.8em repeat(3, minmax(4.5em, 1fr));
+      }
+      .particleEditRow .velocityField {
+        grid-row: 2;
+      }
+    }
+
+
+    #donateBtn {
+      position: fixed;
+      top: 0.25em;
+      right: 2.3em;
+      z-index: 9;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+    #donateBtn img {
+      display: block;
+      max-width: 100%;
+    }
+    #right-sliders.drawer-open { z-index: 11; }
+    /* Collapsible control drawers: no page scrolling required. */
+    .drawer-toggle {
+      position: fixed;
+      top: 3.2em;
+      z-index: 12;
+      width: 1.8em;
+      height: 2.4em;
+      padding: 0;
+      margin: 0;
+      border: 1px solid #888;
+      background: #222;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    #leftDrawerToggle { left: 0; }
+    #rightDrawerToggle { right: 0; }
+    #left-buttons, #right-sliders {
+      display: none;
+      box-sizing: border-box;
+      top: 3.2em;
+      max-height: calc(100dvh - 3.6em);
+      overflow: hidden;
+      background: rgba(0,0,0,.90);
+      border: 1px solid #777;
+      padding: 0.35em;
+      margin: 0;
+      font-size: 0.72em;
+    }
+    #left-buttons.drawer-open {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+      gap: 2px;
+      width: min(19em, 48vw);
+      left: 2.5em;
+    }
+    #left-buttons button {
+      box-sizing: border-box;
+      min-width: 0;
+      width: 100%;
+      margin: 0;
+      padding: .32em .18em;
+    }
+    #right-sliders.drawer-open {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+      gap: 0.2em 0.6em;
+      width: min(23em, 48vw);
+      right: 2.5em;
+    }
+    .slider-pair {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 0;
+    }
+    #right-sliders .slider-pair label {
+      padding: 0;
+      margin: 0;
+      font-size: 0.95em;
+    }
+    #right-sliders .slider-pair input[type="range"] {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 2px 0 5px;
+    }
+  
+    #sampleInspector { position:fixed; left:12px; top:70px; z-index:30; width:min(410px,calc(100vw - 24px)); max-height:calc(100vh - 85px); overflow:auto; background:rgba(15,23,34,.96); color:white; border:1px solid #8295aa; border-radius:9px; padding:12px; font:13px sans-serif; box-sizing:border-box; box-shadow:0 5px 24px #0009; }
+    #sampleInspector[hidden] {display:none}
+    #sampleInspector button {cursor:pointer}
+    .inspectorTop {display:flex; justify-content:space-between; align-items:center; margin-bottom:8px}
+    #inspectorClose {background:#394454;color:white;border:1px solid #8999a8;border-radius:4px;font-size:20px;min-width:32px}
+    .sampleSlices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .sampleSlice {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+    .sampleSlice button {min-width:0;padding:6px 1px;background:#273e54;color:white;border:2px solid #607589;border-radius:3px;font-size:11px}
+    .sampleSlice button.sampleMax {border-color:#ff3838;background:#852020}
+    .sampleSlice button.sampleMin {border-color:#36ff68;background:#176c36}
+    .sampleSlice button.sampleSelected {outline:2px solid #ffe76b;outline-offset:1px}
+    .sampleSlice button.sampleCenter {background:#6e526b}
+    #inspectorDetails {white-space:pre-wrap; font:12px/1.55 monospace; margin:10px 0 0; overflow-wrap:anywhere}
+    #inspectorList {max-height:160px;overflow:auto; font:11px/1.5 monospace; border-top:1px solid #63778b;margin-top:8px;padding-top:5px}
+    #inspectorList div {cursor:pointer;padding:1px 4px}
+    #inspectorList div.active {background:#78601d}
+    #donateBtn img {display:none}
+    #donateBtn::after {content:'Donate';display:block;background:#ffcc45;color:#173967;border:1px solid #a67d13;border-radius:4px;padding:5px 12px;font:bold 14px sans-serif}
+</style>
+</head>
+<body>
+  <div id="ui-wrapper">
+    <h2>PRFT 1-0En</h2>
+    <div id="label">Scene: Pair System (3 pairs)</div>
+  </div>
+
+  <button type="button" class="drawer-toggle" id="leftDrawerToggle" aria-expanded="false" aria-controls="left-buttons" onclick="toggleControlDrawer('left')">&gt;</button>
+  <div id="left-buttons">
+    <button id="sceneBtn" onclick="cycleScene()">Scene: Pair System</button>
+    <button id="particleEditorBtn" onclick="openParticleEditor()">Edit particles</button>
+    <button id="nomenclatureBtn" onclick="toggleNomenclature()">Text: ON</button>
+    <button id="axesBtn" onclick="toggleAxes()">Axes: ON</button>
+    <button id="gridBtn" onclick="toggleGrid()">Grid: ON</button>
+    <button id="timeFlowBtn" onclick="toggleTimeFlow()">Time: ON</button>
+    <button id="stepBtn" onclick="stepSimulation()">Step</button>
+    <button id="toggleColorModeBtn" onclick="toggleColorMode()">Color Mode: calculated</button>
+    <button id="toggleResolutionBtn" onclick="toggleResolutionMode()">Resolution: medium</button>
+    <button id="fieldEmissionModeBtn" onclick="toggleFieldEmissionMode()">Field: FULL</button>
+    <button id="directionModeBtn" onclick="toggleDirectionMode()">Direction: Averaged</button>
+    <button id="cameraModeBtn" onclick="toggleCameraMode()">Camera: World</button>
+    <button id="ditherBtn" onclick="toggleDithering()">Dithering: ON</button>
+    <button id="autoZoomBtn" onclick="toggleAutoZoom()">Auto Zoom: OFF</button>
+    <button id="fieldDisplayBtn" onclick="cycleFieldDisplay()">Field view: Colors</button>
+    <button id="resetBtn" onclick="resetSimulation()">Reset particles</button>
+    <!-- moved to top-right overlay -->
+    <!-- <button id="donateBtn" onclick="window.open('https://www.paypal.com/donate/?business=MB7GF4QVDS2TQ&amp;no_recurring=0&amp;currency_code=USD', '_blank', 'noopener,noreferrer')">Donate</button> -->
+  </div>
+
+
+  <section id="sampleInspector" hidden aria-label="Particle force inspector">
+    <div class="inspectorTop"><strong id="inspectorTitle">Particle Inspector</strong><button id="inspectorClose" type="button" aria-label="Close inspector">X</button></div>
+    <div class="sampleSlices" id="inspectorSlices"></div>
+    <div id="inspectorDetails"></div><div id="inspectorList"></div>
+  </section>
+  <button id="donateBtn" type="button" aria-label="Donate via PayPal" onclick="window.open('https://www.paypal.com/donate/?business=MB7GF4QVDS2TQ&amp;no_recurring=0&amp;currency_code=USD', '_blank', 'noopener,noreferrer')"><img src="btn_donate_LG.gif" alt="Donate via PayPal"></button>
+
+  <button type="button" class="drawer-toggle" id="rightDrawerToggle" aria-expanded="false" aria-controls="right-sliders" onclick="toggleControlDrawer('right')">&lt;</button>
+  <div id="right-sliders">
+    <div class="slider-pair">
+    <label class="compactLabel" for="arrowSpacingSlider">
+      Arrow spacing: <span id="arrowSpacingValue">3</span>
+    </label>
+    <input type="range" id="arrowSpacingSlider" min="0.25" max="12" step="0.25" value="3">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="fieldContrastSlider">
+      Contrast: <span id="fieldContrastValue">1.5</span>
+    </label>
+    <input type="range" id="fieldContrastSlider" min="1" max="100" step="1" value="15">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="viewZoomSlider">
+      Closer/Farther: <span id="viewZoomValue">1.00×</span>
+    </label>
+    <input type="range" id="viewZoomSlider" min="0" max="1000" step="1" value="301">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="separationSlider">
+      Separation: <span id="separationValue">0.16</span>
+    </label>
+    <input type="range" id="separationSlider" min="0" max="1000" step="1" value="512">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="baryonSpacingSlider">
+      Baryon pair spacing: <span id="baryonSpacingValue">1.75</span>
+    </label>
+    <input type="range"
+           id="baryonSpacingSlider"
+           min="0"
+           max="1000"
+           step="1"
+           value="645">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="pairCountSlider">
+      Biphoton pairs: <span id="pairCountValue">3</span>
+    </label>
+    <input type="range"
+           id="pairCountSlider"
+           min="1"
+           max="12"
+           step="1"
+           value="3">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="speedSlider">
+      Intrinsic speed: <span id="speedValue">4.0</span>
+    </label>
+    <input type="range" id="speedSlider" min="0" max="1000" step="1" value="732">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="simulationSpeedSlider">
+      Step size: <span id="simulationSpeedValue">0.095×</span>
+    </label>
+    <input type="range"
+           id="simulationSpeedSlider"
+           min="0"
+           max="1000"
+           step="1"
+           value="494">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="cyclesPerFrameSlider">
+      Cycles/frame: <span id="cyclesPerFrameValue">3</span>
+    </label>
+    <input type="range"
+           id="cyclesPerFrameSlider"
+           min="0"
+           max="1000"
+           step="1"
+           value="0">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="higgsSizeSlider">
+      Higgs size: <span id="higgsSizeValue">20³</span>
+    </label>
+    <input type="range"
+           id="higgsSizeSlider"
+           min="0"
+           max="1000"
+           step="1"
+           value="0">
+    </div>
+    <div class="slider-pair">
+
+    <label class="compactLabel" for="historyCountSlider">
+      Histories: <span id="historyCountValue">1</span>
+    </label>
+    <input type="range" id="historyCountSlider" min="1" max="256" step="1" value="1">
+    </div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <div id="particleEditorOverlay">
+    <div id="particleEditorPanel">
+      <div id="particleEditorHeader">
+        <strong>Custom particle initialization</strong>
+        <label>
+          Particles:
+          <input id="customParticleCount" type="number" min="1" max="24" step="1" value="1">
+        </label>
+      </div>
+
+      <div class="particleEditRow particleEditHead">
+        <span></span>
+        <span>X</span><span>Y</span><span>Z</span>
+        <span>Vx</span><span>Vy</span><span>Vz</span><span>E</span>
+      </div>
+      <div id="particleEditorRows"></div>
+
+      <div id="particleEditorActions">
+        <button type="button" onclick="closeParticleEditor()">Cancel</button>
+        <button type="button" onclick="applyCustomParticles()">Apply particles</button>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    "use strict";
+
+    function toggleControlDrawer(side) {
+      const left = side === "left";
+      const panel = document.getElementById(left ? "left-buttons" : "right-sliders");
+      const toggle = document.getElementById(left ? "leftDrawerToggle" : "rightDrawerToggle");
+      const open = panel.classList.toggle("drawer-open");
+      toggle.textContent = left ? (open ? "<" : ">") : (open ? ">" : "<");
+      toggle.setAttribute("aria-expanded", String(open));
+    }
+
+
+
+    /*
+      PRFT 1-0En
+      - Built directly from 1-0Dk.
+      - Local per-segment black/white contrast for XYZ axes.
+      - Grid lattice spacing target increased 4x; 1-2-5 x 10^n scaling retained.
+    */
+
+    /*
+      PRFV 1-0Dk
+      - Grid display changed from dotted lines to dots only at 3D lattice intersections.
+      - Axes remain solid lines and grid scale behavior is unchanged.
+      - Major visual update continues directly from uploaded 1-0Di.
+      - Visual rotation is explicitly centered on the current cameraCenter.
+      - WORLD panning follows the rotated camera axes.
+      - Added toggleable XYZ axes and a dotted 3D scale grid.
+      - Grid spacing uses 1-2-5 x 10^n world units derived from current zoom.
+      - Major visual update continues directly from 1-0De.
+      - FULL visual Higgs display now ray-marches directly from the camera.
+      - Each X/Y ray stops after its first local magnitude peak; no full visual
+        X*Y*Z cube is generated first.
+      - Zoom sets world-space sample spacing; rotation maps camera samples to world XYZ.
+      - Fixed WORLD-mode Y panning for the +Y-up convention.
+      - Built directly from known-good 1-0Db.
+      - Higgs fieldBuffer is now camera/screen aligned when it is GENERATED.
+      - Each field voxel is transformed into world XYZ using explicit yaw/pitch
+        equations plus camera translation; zoom determines world units/voxel.
+      - +X right, +Y up, +Z away from viewer. Canvas Y is flipped only at display.
+      - Rotation changes which world locations populate the fixed-size fieldBuffer;
+        it does not rotate a pre-generated world-aligned cube.
+      - Clean 3D-camera retry built directly from 1-0Ci.
+      - Right-button drag rotates the camera without changing physics.
+      - Rotated Higgs display uses depth ray sampling instead of painting every voxel,
+        preserving Ci's solid field appearance instead of producing vertical stripes.
+      - Higgs size defaults to 12³, with 12³/16³/20³ below the former 24³ minimum.
+      - Controls are viewport-fixed so resizing does not strand the side panels.
+      - Shorter rendering-only fV arrows.
+      - Custom particle editor for arbitrary X/Y/Z and previous Vx/Vy/Vz initialization.
+      - Causal per-particle reaction-field history using fixed-step ring buffers.
+      - Live Averaged / Direct -fV direction toggle.
+      - FULL Higgs visualization rendered as expanding historical shells.
+    */
+
+    /*
+      PRFV 1-0Ag
+
+      Direction-and-magnitude correction from PRFV 1-0Ad.
+
+      - Particle velocity now accumulates both intrinsic motion and the
+        downhill Higgs-field force instead of being normalized back to a
+        fixed speed every cycle.
+      - Every particle owns its 27 local Higgs samples (center plus 26
+        surrounding directions). Physics no longer depends on the visual
+        voxel buffer.
+      - The visual Higgs field always spans the current viewport. The Higgs
+        Size slider changes voxel resolution only; it does not change camera
+        zoom, visible world size, or particle geometry.
+      - FULL field rendering covers the complete visible voxel volume rather
+        than clipping each source to a fixed-radius sphere.
+    */
+
+    class Vector3 {
+      constructor(x = 0, y = 0, z = 0) {
+        this.x = x; this.y = y; this.z = z;
+      }
+      set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+      copy(v) { return this.set(v.x, v.y, v.z); }
+      addScaled(v, scale) {
+        this.x += v.x * scale;
+        this.y += v.y * scale;
+        this.z += v.z * scale;
+        return this;
+      }
+      magnitude() { return Math.hypot(this.x, this.y, this.z); }
+      normalized() {
+        const m = this.magnitude();
+        return m === 0 ? new Vector3() : new Vector3(this.x / m, this.y / m, this.z / m);
+      }
+    }
+
+    /*
+      PRFV A09a
+      Major direction-preserving physics branch from PRFV A08l.
+
+      When pV - vF cancels to exact zero, the particle no longer keeps its
+      previous heading. The forward pressure has consumed the old direction,
+      so the new heading becomes directly away from vF (toward least pressure),
+      normalized back to the configured intrinsic movement magnitude.
+
+      This permits an isolated particle to reverse at the physics-step scale
+      instead of becoming numerically locked or continuing straight through an
+      exact cancellation. Step size therefore directly controls the spatial
+      scale of the resulting back-and-forth motion.
+      Rebuilt from PRFV A08d, ignoring the A08e/A08f force solvers.
+      A08k preserves A08d's smooth 26-sample fV direction, but measures
+      its magnitude from center E to the voxel nearest the -fV direction.
+      The raw resultant vF magnitude is preserved in trajectory dynamics and
+      recorded as instantaneous and running-average emergent mass.
+    */
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    let width = 0;
+    let height = 0;
+    let centerX = 0;
+    let centerY = 0;
+
+    let currentScene = "hadron";
+    let visualZoom = 1.0;
+    let cameraMode = "WORLD";
+    let autoZoomEnabled = false;
+    let ditheringEnabled = true;
+    function toggleDithering() {
+      ditheringEnabled = !ditheringEnabled;
+      document.getElementById("ditherBtn").textContent = ditheringEnabled ? "Dithering: ON" : "Dithering: OFF";
+    }
+    const AUTO_ZOOM_EDGE_FRACTION = 0.80;
+    const MAX_VISUAL_ZOOM = 2000000.0;
+    let cameraCenter = { x: 0, y: 0, z: 0 };
+    let cameraYaw = 0;
+    let cameraPitch = 0;
+    const rayCutoff = 0.1;
+    let selectedParticleIndex = null;
+    let colorMode = "calculated";
+    let resolution = "medium";
+    let nomenclature = true;
+    let axesVisible = true;
+    let gridVisible = true;
+    let currentGridSpacing = 1;
+    let timeFlowEnabled = true;
+
+    let size3DX = 0;
+    let size3DY = 0;
+    let size3DZ = 0;
+    let selectedHiggsSize = 20;
+
+let fieldBuffer = null;
+    let renderImageData = null;
+    const FIELD_DISPLAY_MODES = ["Colors", "Colors + Arrows", "Arrows", "Magnitude", "Magnitude + Arrows"];
+    let fieldDisplayMode = 0;
+    let arrowSpacing = 3;
+    let fieldContrast = 1.5;
+    function cycleFieldDisplay() {
+      fieldDisplayMode = (fieldDisplayMode + 1) % FIELD_DISPLAY_MODES.length;
+      document.getElementById("fieldDisplayBtn").textContent =
+        "Field view: " + FIELD_DISPLAY_MODES[fieldDisplayMode];
+    }
+    function fieldShowsArrows() {
+      return fieldDisplayMode === 1 || fieldDisplayMode === 2 || fieldDisplayMode === 4;
+    }
+    function fieldShowsMagnitude() {
+      return fieldDisplayMode === 3 || fieldDisplayMode === 4;
+    }
+    function fieldShowsColor() {
+      return fieldDisplayMode === 0 || fieldDisplayMode === 1;
+    }
+
+    let simulationParticles = [];
+    let customParticleDefinitions = [];
+    let initialParticleDefinitions = [];
+    let editorOpenedDefinitions = [];
+
+    /*
+      FULL:
+        Populate the original visible Higgs-field sphere.
+
+      LOCAL_27:
+        Populate only each particle's exact center sample plus the
+        26 surrounding directional sample locations.
+
+      Both modes use emitParticleVectorField() and the same contribution law.
+    */
+    let fieldEmissionMode = "FULL";
+    let activeScene = "";
+    let previousFrameSec = performance.now() / 1000;
+    let pendingSteps = 0;
+    const FIXED_STEP_SECONDS = 1 / 60;
+
+    // PRFV 1-0Cb causal reaction-field history. One entry is recorded per
+    // physics cycle. Time is represented by the entry's age in the ring buffer.
+    const PARTICLE_HISTORY_LENGTH = 256;
+    let selectedHistoryCount = 1;
+    const VISUAL_HISTORY_LIMIT = PARTICLE_HISTORY_LENGTH;
+    let lastPhysicsDeltaTime = FIXED_STEP_SECONDS;
+    let directionMode = "AVERAGED";
+
+    // Rendering-only diagnostic: Particle 1 movement during the current
+    // displayed frame. This is replaced every frame and never accumulates.
+    let particle1FrameTrail = null;
+
+    /*
+      PRFV A08c slider policy.
+
+      Every range control uses the same continuous exponential mapping:
+
+        value = minimum * (maximum / minimum) ^ t
+
+      where t is the slider's normalized position from 0 to 1. This gives
+      smooth logarithmic-style sensitivity with no fine/medium/coarse zones.
+    */
+    function logarithmicSliderValue(sliderId, minimum, maximum) {
+      const slider = document.getElementById(sliderId);
+      const raw = Number(slider.value);
+      const rawMinimum = Number(slider.min);
+      const rawMaximum = Number(slider.max);
+      const t = rawMaximum === rawMinimum
+        ? 0
+        : (raw - rawMinimum) / (rawMaximum - rawMinimum);
+
+      return minimum * Math.pow(maximum / minimum, t);
+    }
+
+    function getViewZoom() {
+      return logarithmicSliderValue("viewZoomSlider", 0.25, 2000000.0);
+    }
+
+    function getIntrinsicSpeed() {
+      return logarithmicSliderValue("speedSlider", 0.2, 12.0);
+    }
+
+    function getCyclesPerFrame() {
+      return Math.max(
+        1,
+        Math.min(
+          100,
+          Math.round(
+            logarithmicSliderValue("cyclesPerFrameSlider", 1.0, 100.0)
+          )
+        )
+      );
+    }
+
+    function getSimulationSpeed() {
+      return logarithmicSliderValue(
+        "simulationSpeedSlider",
+        0.001,
+        10.0
+      );
+    }
+
+    function getSelectedHiggsSize() {
+      const continuousSize = logarithmicSliderValue(
+        "higgsSizeSlider",
+        12.0,
+        112.0
+      );
+
+      return Math.max(
+        12,
+        Math.min(112, Math.round(continuousSize / 4) * 4)
+      );
+    }
+
+    function calculate3DSizes() {
+      /*
+        Higgs Size controls the allocated cubic voxel field directly.
+
+        Camera zoom, emitted-field radius, and the underlying force law are
+        deliberately independent of this memory/performance control.
+      */
+      const safeSize = Math.max(8, Math.round(selectedHiggsSize));
+
+      size3DX = safeSize;
+      size3DY = safeSize;
+      size3DZ = safeSize;
+    }
+
+    function clamp(value, minimum, maximum) {
+      return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    function vectorMagnitude(x, y, z) {
+      return Math.hypot(x, y, z);
+    }
+
+    function normalizeVector(x, y, z) {
+      const magnitude = vectorMagnitude(x, y, z);
+
+      // Preserve every non-zero vector, however small. Only exact zero
+      // cannot be normalized. Tiny directional noise is intentionally kept.
+      if (magnitude === 0) {
+        return { x: 0, y: 0, z: 0 };
+      }
+
+      return {
+        x: x / magnitude,
+        y: y / magnitude,
+        z: z / magnitude
+      };
+    }
+
+    function getColorFromVector(fx, fy, fz, maxMag = 1) {
+      const safeMaxMag = Math.max(maxMag, 1e-9);
+
+      let sx = Math.abs(fx) / safeMaxMag;
+      let sy = Math.abs(fy) / safeMaxMag;
+      let sz = Math.abs(fz) / safeMaxMag;
+
+      sx = Math.min(1, sx);
+      sy = Math.min(1, sy);
+      sz = Math.min(1, sz);
+
+      // Calculated: use direction cosines as the RGB basis weights.
+      // A 45-degree vector between red and green contributes ~180 each,
+      // rather than 128 from a linear halfway blend.
+      if (colorMode === "calculated") {
+        const length = Math.hypot(fx, fy, fz);
+        if (length < 1e-12) return {red: 0, green: 0, blue: 0};
+        const x = fx / length, y = fy / length, z = fz / length;
+        const red = Math.max(0, -y) + Math.max(0, x) +
+                    Math.max(0, z) + 0.5 * Math.max(0, -z);
+        const green = Math.max(0, y) + 0.5 * Math.max(0, x) + Math.max(0, z);
+        const blue = Math.max(0, -x) + Math.max(0, -z);
+        return {
+          red: clamp(red * 255, 0, 255),
+          green: clamp(green * 255, 0, 255),
+          blue: clamp(blue * 255, 0, 255)
+        };
+      }
+
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+
+      // +Y green / -Y red
+      if (fy > 0) {
+        const amount = sy * 255;
+        if (colorMode === "additive") {
+          green += amount;
+        } else {
+          green += amount;
+          red -= amount;
+        }
+      } else if (fy < 0) {
+        const amount = sy * 255;
+        if (colorMode === "additive") {
+          red += amount;
+        } else {
+          red += amount;
+          green -= amount;
+        }
+      }
+
+      // +Z yellow / -Z purple
+      if (fz > 0) {
+        const amount = sz * 255;
+        if (colorMode === "additive") {
+          red += amount;
+          green += amount;
+        } else {
+          red += amount;
+          green += amount;
+          red -= amount * 0.5;
+          blue -= amount;
+        }
+      } else if (fz < 0) {
+        const amount = sz * 255;
+        if (colorMode === "additive") {
+          red += amount * 0.5;
+          blue += amount;
+        } else {
+          red += amount * 0.5;
+          blue += amount;
+          red -= amount;
+          green -= amount;
+        }
+      }
+
+      // +X orange / -X blue
+      if (fx > 0) {
+        const amount = sx * 255;
+        if (colorMode === "additive") {
+          red += amount;
+          green += amount * 0.5;
+        } else {
+          red += amount;
+          green += amount * 0.5;
+          blue -= amount;
+        }
+      } else if (fx < 0) {
+        const amount = sx * 255;
+        if (colorMode === "additive") {
+          blue += amount;
+        } else {
+          blue += amount;
+          red -= amount;
+          green -= amount * 0.5;
+        }
+      }
+
+      return {
+        red: clamp(red, 0, 255),
+        green: clamp(green, 0, 255),
+        blue: clamp(blue, 0, 255)
+      };
+    }
+
+    /*
+      Persistent particle identity colors. These colors identify individual
+      particles only; they do not represent a force, velocity, phase, or any
+      other vector quantity.
+    */
+    const particleColorPalette = [
+      "#00ff66", // Particle 1: green
+      "#ff3344", // Particle 2: red
+      "#00d9ff", // Particle 3: cyan
+      "#ff4dff", // Particle 4: magenta
+      "#ffe600", // Particle 5: yellow
+      "#ff8c1a"  // Particle 6: orange
+    ];
+
+    let nextParticleColorIndex = 0;
+
+    function createParticle(x, y, z, velocityX, velocityY, velocityZ, energy = 1) {
+      return {
+        x,
+        y,
+        z,
+        velocityX,
+        velocityY,
+        velocityZ,
+
+        // Persistent vectors used by the accumulating-momentum solver.
+        velocity: new Vector3(velocityX, velocityY, velocityZ),
+        intrinsicVector: (() => {
+          const direction = normalizeVector(velocityX, velocityY, velocityZ);
+          const speed = getIntrinsicSpeed();
+          return new Vector3(
+            direction.x * speed,
+            direction.y * speed,
+            direction.z * speed
+          );
+        })(),
+        forceVector: new Vector3(),
+
+        // Center plus the 26 surrounding local Higgs magnitudes.
+        localHiggs27: new Float64Array(27),
+
+        // Stable visual identity assigned when the scene is initialized.
+        particleColor:
+          particleColorPalette[
+            nextParticleColorIndex++ % particleColorPalette.length
+          ],
+
+        /*
+          Vector diagnostics:
+            pV = particle vector before applying fV
+            nV = accumulated velocity after intrinsic + force
+        */
+        previousVelocityX: velocityX,
+        previousVelocityY: velocityY,
+        previousVelocityZ: velocityZ,
+        newVelocityX: velocityX,
+        newVelocityY: velocityY,
+        newVelocityZ: velocityZ,
+        accelerationX: 0,
+        accelerationY: 0,
+        accelerationZ: 0,
+
+        // PRFV A08b: preserve the complete resultant Higgs-field vector.
+        vF: { x: 0, y: 0, z: 0 },
+
+        // Exact continuous source position of this particle's newest -V field.
+        // It is placed one physics substep ahead of the particle's old position.
+        reactionSourceX: x,
+        reactionSourceY: y,
+        reactionSourceZ: z,
+
+        massInstant: 0,
+        massSum: 0,
+        massSamples: 0,
+        massAverage: 0,
+
+        // Circular history of past reaction-field emissions. The newest entry
+        // is one propagation step old when the following position is evaluated.
+        history: new Array(PARTICLE_HISTORY_LENGTH),
+        historyWriteIndex: 0,
+        historyCount: 0,
+
+        energy
+      };
+    }
+
+    function clearParticleHistory(particle) {
+      particle.history.fill(undefined);
+      particle.historyWriteIndex = 0;
+      particle.historyCount = 0;
+    }
+
+    function clearAllParticleHistories() {
+      for (const particle of simulationParticles) {
+        clearParticleHistory(particle);
+      }
+    }
+
+    function recordParticleEmission(particle, emissionPosition) {
+      particle.history[particle.historyWriteIndex] = {
+        x: emissionPosition.x,
+        y: emissionPosition.y,
+        z: emissionPosition.z,
+        vx: particle.velocity.x,
+        vy: particle.velocity.y,
+        vz: particle.velocity.z,
+        energy: particle.energy
+      };
+
+      particle.historyWriteIndex =
+        (particle.historyWriteIndex + 1) % PARTICLE_HISTORY_LENGTH;
+      particle.historyCount = Math.min(
+        PARTICLE_HISTORY_LENGTH,
+        particle.historyCount + 1
+      );
+    }
+
+    // stepsOld = 1 returns the newest emission, 2 the preceding emission, etc.
+    function getParticleHistoryEntry(particle, stepsOld) {
+      if (stepsOld < 1 || stepsOld > particle.historyCount) {
+        return null;
+      }
+
+      const index =
+        (particle.historyWriteIndex - stepsOld + PARTICLE_HISTORY_LENGTH) %
+        PARTICLE_HISTORY_LENGTH;
+      return particle.history[index] || null;
+    }
+
+    function getFieldDistancePerHistoryStep() {
+      return Math.max(
+        1e-12,
+        getIntrinsicSpeed() * Math.max(lastPhysicsDeltaTime, 1e-12)
+      );
+    }
+
+    /*
+      Return the causally arrived reaction field from one source particle at an
+      arbitrary world-space sample. Each stored emission occupies one radial
+      band whose thickness equals one propagation step. Thus the array index
+      itself supplies the emission age; no timestamp is required.
+    */
+    function getHistoricalInfluenceAt(sourceParticle, sampleX, sampleY, sampleZ) {
+      const propagationPerStep = getFieldDistancePerHistoryStep();
+      const halfThickness = propagationPerStep * 0.5;
+      let fieldX = 0;
+      let fieldY = 0;
+      let fieldZ = 0;
+
+      const activeHistoryCount = Math.min(sourceParticle.historyCount, Math.max(0, selectedHistoryCount - 1));
+      for (let stepsOld = 1;
+           stepsOld <= activeHistoryCount;
+           stepsOld++) {
+        const emission = getParticleHistoryEntry(sourceParticle, stepsOld);
+        if (!emission) continue;
+
+        const dx = directDelta(sampleX - emission.x);
+        const dy = directDelta(sampleY - emission.y);
+        const dz = directDelta(sampleZ - emission.z);
+        const distance = Math.hypot(dx, dy, dz);
+        const shellRadius = propagationPerStep * stepsOld;
+
+        if (Math.abs(distance - shellRadius) > halfThickness) {
+          continue;
+        }
+
+        const falloff =
+          emission.energy / ((distance + 1) * (distance + 1));
+
+        fieldX += -emission.vx * falloff;
+        fieldY += -emission.vy * falloff;
+        fieldZ += -emission.vz * falloff;
+      }
+
+      return { x: fieldX, y: fieldY, z: fieldZ };
+    }
+
+    function getSceneName() {
+      return currentScene;
+    }
+
+    function separationFromSlider() {
+      return logarithmicSliderValue(
+        "separationSlider",
+        0.001,
+        20.0
+      );
+    }
+
+    function baryonSpacingFromSlider() {
+      return logarithmicSliderValue(
+        "baryonSpacingSlider",
+        0.01,
+        30.0
+      );
+    }
+
+    function getPairCount() {
+      return Math.max(
+        1,
+        Math.min(12, Number(document.getElementById("pairCountSlider").value))
+      );
+    }
+
+    function initializeSceneParticles() {
+      simulationParticles = [];
+      nextParticleColorIndex = 0;
+
+      const sceneName = getSceneName();
+      activeScene = sceneName;
+
+      const centerVoxelX = size3DX / 2;
+      const centerVoxelY = size3DY / 2;
+      const centerVoxelZ = size3DZ / 2;
+
+      const separation = separationFromSlider();
+      const intrinsicSpeed = getIntrinsicSpeed();
+
+      if (sceneName === "custom") {
+        for (const definition of customParticleDefinitions) {
+          simulationParticles.push(
+            createParticle(
+              definition.x,
+              definition.y,
+              definition.z,
+              definition.vx,
+              definition.vy,
+              definition.vz,
+              definition.energy
+            )
+          );
+        }
+        return;
+      }
+
+      if (sceneName === "particle") {
+        simulationParticles.push(
+          createParticle(
+            centerVoxelX,
+            centerVoxelY,
+            centerVoxelZ,
+            intrinsicSpeed,
+            0,
+            0
+          )
+        );
+        return;
+      }
+
+      if (sceneName === "hadron" || sceneName === "baryon") {
+        /*
+          PRFV 1-0Ca three-biphoton proton initialization experiment.
+
+          The existing controls still provide the physical scale:
+            Separation            = half-distance inside each biphoton
+            Baryon pair spacing   = radius of each pair center from the
+                                    common baryon center
+            Intrinsic speed       = initial tangential orbital speed
+
+          For exactly three pairs, initialize three already-orbiting
+          biphotons in mutually perpendicular orbital planes. Every pair
+          starts with equal and opposite velocities, so each biphoton has
+          zero artificial translational velocity at initialization.
+
+          Orbital normals:
+            Pair 1: +X  (orbit plane YZ)
+            Pair 2: +Y  (orbit plane ZX)
+            Pair 3: +Z  (orbit plane XY)
+
+          Other pair counts retain the previous generalized setup because
+          Ca is specifically an experiment in forming a three-pair baryon.
+        */
+        const pairCount = getPairCount();
+        const pairCenterRadius = pairCount === 1
+          ? 0
+          : baryonSpacingFromSlider();
+
+        if (pairCount === 3) {
+          const sqrtThreeOverTwo = Math.sqrt(3) * 0.5;
+
+          // Three pair centers form an equilateral triangle whose center is
+          // exactly the common baryon center.
+          const pairCenters = [
+            {
+              x: centerVoxelX + pairCenterRadius,
+              y: centerVoxelY,
+              z: centerVoxelZ
+            },
+            {
+              x: centerVoxelX - pairCenterRadius * 0.5,
+              y: centerVoxelY + pairCenterRadius * sqrtThreeOverTwo,
+              z: centerVoxelZ
+            },
+            {
+              x: centerVoxelX - pairCenterRadius * 0.5,
+              y: centerVoxelY - pairCenterRadius * sqrtThreeOverTwo,
+              z: centerVoxelZ
+            }
+          ];
+
+          /*
+            For each pair:
+              radialAxis    joins its two particles;
+              tangentAxis   gives their equal/opposite initial motion;
+              radial x tangent is the orbital normal.
+          */
+          const orbitalFrames = [
+            // Normal +X: YZ orbit.
+            {
+              radialAxis:  { x: 0, y: 1, z: 0 },
+              tangentAxis: { x: 0, y: 0, z: 1 }
+            },
+            // Normal +Y: ZX orbit.
+            {
+              radialAxis:  { x: 0, y: 0, z: 1 },
+              tangentAxis: { x: 1, y: 0, z: 0 }
+            },
+            // Normal +Z: XY orbit.
+            {
+              radialAxis:  { x: 1, y: 0, z: 0 },
+              tangentAxis: { x: 0, y: 1, z: 0 }
+            }
+          ];
+
+          for (let pairIndex = 0; pairIndex < 3; pairIndex++) {
+            const center = pairCenters[pairIndex];
+            const radial = orbitalFrames[pairIndex].radialAxis;
+            const tangent = orbitalFrames[pairIndex].tangentAxis;
+
+            simulationParticles.push(
+              createParticle(
+                center.x - radial.x * separation,
+                center.y - radial.y * separation,
+                center.z - radial.z * separation,
+                tangent.x * intrinsicSpeed,
+                tangent.y * intrinsicSpeed,
+                tangent.z * intrinsicSpeed
+              ),
+              createParticle(
+                center.x + radial.x * separation,
+                center.y + radial.y * separation,
+                center.z + radial.z * separation,
+                -tangent.x * intrinsicSpeed,
+                -tangent.y * intrinsicSpeed,
+                -tangent.z * intrinsicSpeed
+              )
+            );
+          }
+
+          return;
+        }
+
+        // Previous generalized initialization retained for non-three-pair
+        // experiments. It is not the focus of PRFV 1-0Ca.
+        const localFrames = [
+          [normalizeVector(1.0, 0.61, 0.27), normalizeVector(-0.49, 0.79, 0.37)],
+          [normalizeVector(-0.33, 1.0, 0.58), normalizeVector(-0.86, -0.05, 0.51)],
+          [normalizeVector(0.52, -0.41, 1.0), normalizeVector(0.73, 0.68, -0.10)]
+        ];
+
+        for (let pairIndex = 0; pairIndex < pairCount; pairIndex++) {
+          const angle = pairCount === 1
+            ? 0
+            : pairIndex * (2 * Math.PI / pairCount);
+
+          const pairCenterX = centerVoxelX + Math.cos(angle) * pairCenterRadius;
+          const pairCenterY = centerVoxelY + Math.sin(angle) * pairCenterRadius;
+          const pairCenterZ = centerVoxelZ;
+
+          let localX = localFrames[pairIndex % 3][0];
+          let localY = localFrames[pairIndex % 3][1];
+
+          const localDot =
+            localY.x * localX.x +
+            localY.y * localX.y +
+            localY.z * localX.z;
+
+          localY = normalizeVector(
+            localY.x - localDot * localX.x,
+            localY.y - localDot * localX.y,
+            localY.z - localDot * localX.z
+          );
+
+          const diagonalComponent = intrinsicSpeed / Math.sqrt(2);
+
+          simulationParticles.push(
+            createParticle(
+              pairCenterX - localX.x * separation,
+              pairCenterY - localX.y * separation,
+              pairCenterZ - localX.z * separation,
+              localX.x * intrinsicSpeed,
+              localX.y * intrinsicSpeed,
+              localX.z * intrinsicSpeed
+            ),
+            createParticle(
+              pairCenterX + localX.x * separation,
+              pairCenterY + localX.y * separation,
+              pairCenterZ + localX.z * separation,
+              (-localX.x + localY.x) * diagonalComponent,
+              (-localX.y + localY.y) * diagonalComponent,
+              (-localX.z + localY.z) * diagonalComponent
+            )
+          );
+        }
+        return;
+      }
+    }
+
+    function fitSceneOnInitialization() {
+      // Temporarily center on the particles, fit their projected bounds,
+      // then return to a fixed World camera at that fitted center.
+      cameraMode = "COM";
+      updateCameraCenter();
+      visualZoom = calculateAutoZoom();
+      document.getElementById("viewZoomSlider").value =
+        sliderPositionForLogValue(visualZoom, 0.25, MAX_VISUAL_ZOOM);
+      updateZoomDisplay();
+      cameraMode = "WORLD";
+      updateCameraModeButton();
+    }
+
+    function ensureSceneParticles() {
+      const sceneName = getSceneName();
+
+      if (sceneName !== activeScene || simulationParticles.length === 0) {
+        initializeSceneParticles();
+        // Capture the scene's original reset values, not its later motion.
+        initialParticleDefinitions = snapshotCurrentParticlesForEditor();
+        fitSceneOnInitialization();
+      }
+    }
+
+    function setForwardReactionSource(particle, oldPosition, deltaTime) {
+      /*
+        A08k: locate the newest reactionary -V source continuously, not at a
+        voxel center. The lead is exactly the distance this particle travels
+        during the current physics substep.
+
+          source = old position + velocity * dt
+
+        All field distances are then measured from this floating-point source
+        position, preserving sub-pixel separation between particles.
+      */
+      particle.reactionSourceX =
+        oldPosition.x + particle.velocityX * deltaTime;
+      particle.reactionSourceY =
+        oldPosition.y + particle.velocityY * deltaTime;
+      particle.reactionSourceZ =
+        oldPosition.z + particle.velocityZ * deltaTime;
+    }
+
+    function getReactionSourcePosition(particle) {
+      return {
+        x: Number.isFinite(particle.reactionSourceX)
+          ? particle.reactionSourceX : particle.x,
+        y: Number.isFinite(particle.reactionSourceY)
+          ? particle.reactionSourceY : particle.y,
+        z: Number.isFinite(particle.reactionSourceZ)
+          ? particle.reactionSourceZ : particle.z
+      };
+    }
+
+    const slopeSampleDirections = (() => {
+      /*
+        Use all 26 directions surrounding a voxel:
+        6 faces, 12 edges, and 8 corners.
+
+        Every direction is normalized so all samples lie on the same
+        spherical radius. This avoids giving diagonal samples a longer
+        lever arm and substantially reduces X/Y/Z grid preference.
+      */
+      const directions = [];
+
+      for (let offsetZ = -1; offsetZ <= 1; offsetZ++) {
+        for (let offsetY = -1; offsetY <= 1; offsetY++) {
+          for (let offsetX = -1; offsetX <= 1; offsetX++) {
+            if (offsetX === 0 && offsetY === 0 && offsetZ === 0) {
+              continue;
+            }
+
+            directions.push(
+              normalizeVector(offsetX, offsetY, offsetZ)
+            );
+          }
+        }
+      }
+
+      return directions;
+    })();
+
+    function directDelta(delta) {
+      /*
+        Unbounded world displacement.
+
+        A08k removes the old periodic-world minimum-image behavior. Particle
+        coordinates are now allowed to grow freely, and all physical distances
+        are measured directly in world space.
+      */
+      return delta;
+    }
+
+    function calculateTotalFieldVectorAtPosition(x, y, z) {
+      let fieldX = 0;
+      let fieldY = 0;
+      let fieldZ = 0;
+
+      for (const sourceParticle of simulationParticles) {
+        // Cg: History 1 is exactly Ca's live field. Historical shells are
+        // additional layers, so selectedHistoryCount - 1 older emissions
+        // are accumulated on top of this current reaction field.
+        const reactionSource = getReactionSourcePosition(sourceParticle);
+        const dx = directDelta(x - reactionSource.x);
+        const dy = directDelta(y - reactionSource.y);
+        const dz = directDelta(z - reactionSource.z);
+        const distance = Math.hypot(dx, dy, dz);
+        const falloff = sourceParticle.energy / ((distance + 1) * (distance + 1));
+
+        fieldX += -sourceParticle.velocityX * falloff;
+        fieldY += -sourceParticle.velocityY * falloff;
+        fieldZ += -sourceParticle.velocityZ * falloff;
+
+        const influence = getHistoricalInfluenceAt(sourceParticle, x, y, z);
+        fieldX += influence.x;
+        fieldY += influence.y;
+        fieldZ += influence.z;
+      }
+
+      return { x: fieldX, y: fieldY, z: fieldZ };
+    }
+
+    function calculateFieldMagnitudeAtPosition(x, y, z) {
+      const field = calculateTotalFieldVectorAtPosition(x, y, z);
+
+      return vectorMagnitude(
+        field.x,
+        field.y,
+        field.z
+      );
+    }
+
+    function calculatePhysicalFieldVectorAtPosition(
+      sampleX,
+      sampleY,
+      sampleZ
+    ) {
+      return calculateTotalFieldVectorAtPosition(
+        sampleX,
+        sampleY,
+        sampleZ
+      );
+    }
+
+    function calculatePhysicalFieldMagnitudeAtPosition(
+      sampleX,
+      sampleY,
+      sampleZ
+    ) {
+      const fieldVector =
+        calculatePhysicalFieldVectorAtPosition(
+          sampleX,
+          sampleY,
+          sampleZ
+        );
+
+      return Math.hypot(
+        fieldVector.x,
+        fieldVector.y,
+        fieldVector.z
+      );
+    }
+
+    function distanceBetweenPositions(
+      positionA,
+      positionB
+    ) {
+      const deltaX = directDelta(positionA.x - positionB.x);
+      const deltaY = directDelta(positionA.y - positionB.y);
+      const deltaZ = directDelta(positionA.z - positionB.z);
+
+      return Math.hypot(
+        deltaX,
+        deltaY,
+        deltaZ
+      );
+    }
+
+    function calculateAdaptiveSampleDistance(
+      targetParticle,
+      samplePosition
+    ) {
+      const preferredSampleDistance = 8.0;
+      const nearestDistanceFraction = 0.45;
+      const minimumSampleDistance = 0.01;
+
+      let nearestOtherDistance = Infinity;
+
+      for (const otherParticle of simulationParticles) {
+        if (otherParticle === targetParticle) {
+          continue;
+        }
+
+        const distance = distanceBetweenPositions(
+          samplePosition,
+          otherParticle
+        );
+
+        nearestOtherDistance = Math.min(
+          nearestOtherDistance,
+          distance
+        );
+      }
+
+      if (!Number.isFinite(nearestOtherDistance)) {
+        return preferredSampleDistance;
+      }
+
+      return Math.max(
+        minimumSampleDistance,
+        Math.min(
+          preferredSampleDistance,
+          nearestOtherDistance * nearestDistanceFraction
+        )
+      );
+    }
+
+    function makePerpendicularBasis(direction) {
+      let reference;
+
+      const absoluteX = Math.abs(direction.x);
+      const absoluteY = Math.abs(direction.y);
+      const absoluteZ = Math.abs(direction.z);
+
+      if (
+        absoluteX <= absoluteY &&
+        absoluteX <= absoluteZ
+      ) {
+        reference = { x: 1, y: 0, z: 0 };
+      } else if (absoluteY <= absoluteZ) {
+        reference = { x: 0, y: 1, z: 0 };
+      } else {
+        reference = { x: 0, y: 0, z: 1 };
+      }
+
+      const tangentA = normalizeVector(
+        direction.y * reference.z -
+          direction.z * reference.y,
+        direction.z * reference.x -
+          direction.x * reference.z,
+        direction.x * reference.y -
+          direction.y * reference.x
+      );
+
+      const tangentB = normalizeVector(
+        direction.y * tangentA.z -
+          direction.z * tangentA.y,
+        direction.z * tangentA.x -
+          direction.x * tangentA.z,
+        direction.x * tangentA.y -
+          direction.y * tangentA.x
+      );
+
+      return {
+        tangentA,
+        tangentB
+      };
+    }
+
+    function sampleMagnitudeInDirection(
+      samplePosition,
+      direction,
+      sampleDistance
+    ) {
+      return calculatePhysicalFieldMagnitudeAtPosition(
+        samplePosition.x + direction.x * sampleDistance,
+        samplePosition.y + direction.y * sampleDistance,
+        samplePosition.z + direction.z * sampleDistance
+      );
+    }
+
+    function refineLowestMagnitudeDirection(
+      samplePosition,
+      startingDirection,
+      sampleDistance,
+      coneAngleRadians,
+      ringSampleCount
+    ) {
+      const normalizedStart = normalizeVector(
+        startingDirection.x,
+        startingDirection.y,
+        startingDirection.z
+      );
+
+      const basis = makePerpendicularBasis(
+        normalizedStart
+      );
+
+      let bestDirection = normalizedStart;
+      let bestMagnitude = sampleMagnitudeInDirection(
+        samplePosition,
+        normalizedStart,
+        sampleDistance
+      );
+
+      const cosine = Math.cos(coneAngleRadians);
+      const sine = Math.sin(coneAngleRadians);
+
+      for (
+        let sampleIndex = 0;
+        sampleIndex < ringSampleCount;
+        sampleIndex++
+      ) {
+        const angle =
+          2 * Math.PI * sampleIndex / ringSampleCount;
+
+        const tangentX =
+          basis.tangentA.x * Math.cos(angle) +
+          basis.tangentB.x * Math.sin(angle);
+        const tangentY =
+          basis.tangentA.y * Math.cos(angle) +
+          basis.tangentB.y * Math.sin(angle);
+        const tangentZ =
+          basis.tangentA.z * Math.cos(angle) +
+          basis.tangentB.z * Math.sin(angle);
+
+        const candidateDirection = normalizeVector(
+          normalizedStart.x * cosine + tangentX * sine,
+          normalizedStart.y * cosine + tangentY * sine,
+          normalizedStart.z * cosine + tangentZ * sine
+        );
+
+        const candidateMagnitude =
+          sampleMagnitudeInDirection(
+            samplePosition,
+            candidateDirection,
+            sampleDistance
+          );
+
+        if (candidateMagnitude < bestMagnitude) {
+          bestMagnitude = candidateMagnitude;
+          bestDirection = candidateDirection;
+        }
+      }
+
+      return {
+        direction: bestDirection,
+        magnitude: bestMagnitude
+      };
+    }
+
+    function calculatePressureVectorAtPosition(
+      samplePosition,
+      targetParticle = null
+    ) {
+      /*
+        PRFV A08b pressure solver.
+
+        The solver's only job is to return the raw, non-normalized vector
+        toward the net high-pressure side.
+
+        Every one of the 26 normalized directions is sampled at the same
+        adaptive continuous distance. Each direction is weighted by the
+        total field magnitude measured there:
+
+          pressureVector = sum(direction * sampledMagnitude)
+
+        A symmetric pressure shell cancels to zero. An asymmetric shell
+        produces both a direction and a magnitude without selecting only
+        one maximum or minimum sample.
+
+        This calculation does not read the visual voxel field.
+      */
+      if (targetParticle === null) {
+        let closestDistance = Infinity;
+
+        for (const particle of simulationParticles) {
+          const distance = distanceBetweenPositions(
+            samplePosition,
+            particle
+          );
+
+          if (distance < closestDistance) {
+            closestDistance = distance;
+            targetParticle = particle;
+          }
+        }
+      }
+
+      const sampleDistance =
+        calculateAdaptiveSampleDistance(
+          targetParticle,
+          samplePosition
+        );
+
+      let pressureX = 0;
+      let pressureY = 0;
+      let pressureZ = 0;
+
+      for (const direction of slopeSampleDirections) {
+        const magnitude = sampleMagnitudeInDirection(
+          samplePosition,
+          direction,
+          sampleDistance
+        );
+
+        pressureX += direction.x * magnitude;
+        pressureY += direction.y * magnitude;
+        pressureZ += direction.z * magnitude;
+      }
+
+      /*
+        Return the raw pressure resultant. Do not normalize here.
+        The trajectory solver decides how direction and magnitude are used.
+      */
+      return {
+        x: pressureX,
+        y: pressureY,
+        z: pressureZ
+      };
+    }
+
+    function calculateDownhillForceForParticle(particle, samplePosition) {
+      /*
+        Store the complete local 3 x 3 x 3 measurement set on the particle.
+        Index 0 is the center; indices 1..26 follow slopeSampleDirections.
+        These samples are calculated continuously from the source particles
+        and never read from the visual fieldBuffer.
+      */
+      // Choose one radius before taking any of the 26 measurements.
+      // All 26 normalized directions use this same radius.
+      const maximumSampleRadius = 0.25;
+      const nearestParticleFraction = 0.25;
+      let nearestParticleDistance = Infinity;
+      for (const otherParticle of simulationParticles) {
+        if (otherParticle === particle) continue;
+        const distance = distanceBetweenPositions(samplePosition, otherParticle);
+        if (distance < nearestParticleDistance) nearestParticleDistance = distance;
+      }
+      const sampleRadius = Math.min(
+        maximumSampleRadius,
+        nearestParticleDistance * nearestParticleFraction
+      );
+      particle.inspectorNearestDistance = nearestParticleDistance;
+      particle.inspectorSampleOrigin = {x:samplePosition.x,y:samplePosition.y,z:samplePosition.z};
+      particle.inspectorSampleRadius = sampleRadius;
+      const samples = particle.localHiggs27;
+      samples[0] = calculateFieldMagnitudeAtPosition(
+        samplePosition.x, samplePosition.y, samplePosition.z
+      );
+
+      let uphillX = 0;
+      let uphillY = 0;
+      let uphillZ = 0;
+
+      for (let index = 0; index < slopeSampleDirections.length; index++) {
+        const direction = slopeSampleDirections[index];
+        const magnitude = calculateFieldMagnitudeAtPosition(
+          samplePosition.x + direction.x * sampleRadius,
+          samplePosition.y + direction.y * sampleRadius,
+          samplePosition.z + direction.z * sampleRadius
+        );
+        samples[index + 1] = magnitude;
+        uphillX += direction.x * magnitude;
+        uphillY += direction.y * magnitude;
+        uphillZ += direction.z * magnitude;
+      }
+
+      const gradientScale = sampleRadius > 0
+        ? 3 / (slopeSampleDirections.length * sampleRadius)
+        : 0;
+      // fV is the uphill field gradient; movement subtracts fV.
+      const rawForceX = uphillX * gradientScale;
+      const rawForceY = uphillY * gradientScale;
+      const rawForceZ = uphillZ * gradientScale;
+      const rawMagnitude = Math.hypot(rawForceX, rawForceY, rawForceZ);
+
+      particle.inspectorRawVector = {x:rawForceX,y:rawForceY,z:rawForceZ};
+      if (rawMagnitude === 0) {particle.inspectorCalculatedVector={x:0,y:0,z:0};return { x: 0, y: 0, z: 0 };}
+
+      const forceDirection = {
+        x: rawForceX / rawMagnitude,
+        y: rawForceY / rawMagnitude,
+        z: rawForceZ / rawMagnitude
+      };
+      // The sample used for magnitude must lie downhill, opposite fV.
+      const downhillDirection = {
+        x: -forceDirection.x,
+        y: -forceDirection.y,
+        z: -forceDirection.z
+      };
+
+      let closestIndex = 0;
+      let bestAlignment = -Infinity;
+      for (let index = 0; index < slopeSampleDirections.length; index++) {
+        const direction = slopeSampleDirections[index];
+        const alignment =
+          direction.x * downhillDirection.x +
+          direction.y * downhillDirection.y +
+          direction.z * downhillDirection.z;
+        if (alignment > bestAlignment) {
+          bestAlignment = alignment;
+          closestIndex = index;
+        }
+      }
+
+      const measuredMagnitude = Math.max(0, samples[0] - samples[closestIndex + 1]);
+
+      particle.inspectorCalculatedVector = {
+        x:forceDirection.x * measuredMagnitude,
+        y:forceDirection.y * measuredMagnitude,
+        z:forceDirection.z * measuredMagnitude
+      };
+      // Preserve the established PRFV fV convention. Movement applies pV - fV,
+      // so the resulting change points downhill without reversing fV here.
+      return {
+        x: forceDirection.x * measuredMagnitude,
+        y: forceDirection.y * measuredMagnitude,
+        z: forceDirection.z * measuredMagnitude
+      };
+    }
+
+    function advanceParticlePosition(particle, deltaTime) {
+      /*
+        First stage of the PRFV A08b tick.
+
+        Move using the vector that existed at the beginning of the tick.
+        The new position becomes the source location of the reactionary
+        Higgs-field hill.
+      */
+      particle.x += particle.velocity.x * deltaTime;
+      particle.y += particle.velocity.y * deltaTime;
+      particle.z += particle.velocity.z * deltaTime;
+
+      particle.velocityX = particle.velocity.x;
+      particle.velocityY = particle.velocity.y;
+      particle.velocityZ = particle.velocity.z;
+
+    }
+
+    function updateParticleDirection(particle, force, deltaTime) {
+      /*
+        PRFV 1-0Ba movement law.
+
+        Preserve the complete pV and fV magnitudes while forming the
+        resultant. Neither input vector is normalized before combination:
+
+          resultant = pV - (fV * timeScale)
+          nV = normalize(resultant) * intrinsicSpeed
+
+        Only the final resultant is normalized. Force changes direction in
+        proportion to its measured magnitude, while the configured intrinsic
+        speed remains the particle's final movement magnitude.
+      */
+      particle.previousVelocityX = particle.velocity.x;
+      particle.previousVelocityY = particle.velocity.y;
+      particle.previousVelocityZ = particle.velocity.z;
+
+      const intrinsicSpeed = getIntrinsicSpeed();
+      const intrinsicDirection = particle.intrinsicVector.normalized();
+      particle.intrinsicVector.set(
+        intrinsicDirection.x * intrinsicSpeed,
+        intrinsicDirection.y * intrinsicSpeed,
+        intrinsicDirection.z * intrinsicSpeed
+      );
+
+      particle.forceVector.set(force.x, force.y, force.z);
+      particle.vF.x = force.x;
+      particle.vF.y = force.y;
+      particle.vF.z = force.z;
+
+      const forceMagnitude = particle.forceVector.magnitude();
+      particle.massInstant = forceMagnitude;
+      particle.massSum += particle.massInstant;
+      particle.massSamples += 1;
+      particle.massAverage = particle.massSum / particle.massSamples;
+
+      const forceTimeScale =
+        Number.isFinite(deltaTime) && deltaTime > 0
+          ? deltaTime / FIXED_STEP_SECONDS
+          : 0;
+
+      let resultantX;
+      let resultantY;
+      let resultantZ;
+
+      if (directionMode === "DIRECT") {
+        // Ctest behavior: direction is directly toward the lower-pressure side.
+        resultantX = -force.x;
+        resultantY = -force.y;
+        resultantZ = -force.z;
+      } else if (directionMode === "NORMALIZED_AVERAGE") {
+        // Average the previous heading and the downhill heading as unit vectors.
+        // Neither original magnitude contributes to the resulting direction.
+        const previousMagnitude = Math.hypot(
+          particle.velocity.x, particle.velocity.y, particle.velocity.z
+        );
+        const downhillMagnitude = Math.hypot(force.x, force.y, force.z);
+        if (previousMagnitude > 0 && downhillMagnitude > 0) {
+          const previousX = particle.velocity.x / previousMagnitude;
+          const previousY = particle.velocity.y / previousMagnitude;
+          const previousZ = particle.velocity.z / previousMagnitude;
+          const downhillX = -force.x / downhillMagnitude;
+          const downhillY = -force.y / downhillMagnitude;
+          const downhillZ = -force.z / downhillMagnitude;
+          resultantX = previousX + downhillX;
+          resultantY = previousY + downhillY;
+          resultantZ = previousZ + downhillZ;
+          // Only an exactly cancelling sum needs a fallback. Do not use
+          // a near-opposite tolerance: even tiny deviations are meaningful.
+          if (resultantX === 0 && resultantY === 0 && resultantZ === 0) {
+            resultantX = downhillX;
+            resultantY = downhillY;
+            resultantZ = downhillZ;
+          }
+        } else if (downhillMagnitude > 0) {
+          resultantX = -force.x / downhillMagnitude;
+          resultantY = -force.y / downhillMagnitude;
+          resultantZ = -force.z / downhillMagnitude;
+        } else {
+          resultantX = particle.velocity.x;
+          resultantY = particle.velocity.y;
+          resultantZ = particle.velocity.z;
+        }
+      } else {
+        // Ca behavior: retain the previous direction while turning against fV.
+        resultantX = particle.velocity.x - force.x * forceTimeScale;
+        resultantY = particle.velocity.y - force.y * forceTimeScale;
+        resultantZ = particle.velocity.z - force.z * forceTimeScale;
+      }
+
+      const resultantMagnitude = Math.hypot(
+        resultantX,
+        resultantY,
+        resultantZ
+      );
+
+      if (resultantMagnitude !== 0) {
+        const velocityScale = intrinsicSpeed / resultantMagnitude;
+        particle.velocity.set(
+          resultantX * velocityScale,
+          resultantY * velocityScale,
+          resultantZ * velocityScale
+        );
+      }
+
+      particle.velocityX = particle.velocity.x;
+      particle.velocityY = particle.velocity.y;
+      particle.velocityZ = particle.velocity.z;
+
+      particle.newVelocityX = particle.velocityX;
+      particle.newVelocityY = particle.velocityY;
+      particle.newVelocityZ = particle.velocityZ;
+
+      particle.accelerationX = -force.x;
+      particle.accelerationY = -force.y;
+      particle.accelerationZ = -force.z;
+    }
+
+    function weightedCenter(axis) {
+      if (simulationParticles.length === 0) {
+        return 0;
+      }
+
+      let weightedSum = 0;
+      let totalWeight = 0;
+
+      for (const particle of simulationParticles) {
+        const weight =
+          Number.isFinite(particle.massAverage) && particle.massAverage > 0
+            ? particle.massAverage
+            : 1;
+
+        weightedSum += particle[axis] * weight;
+        totalWeight += weight;
+      }
+
+      return totalWeight > 0 ? weightedSum / totalWeight : 0;
+    }
+
+    function updateCameraCenter() {
+      /*
+        Camera modes:
+          COM      follows the weighted center of all particles.
+          PARTICLE follows the particle selected by clicking it on screen.
+          WORLD    preserves cameraCenter so the view can be dragged freely.
+      */
+      if (cameraMode === "PARTICLE") {
+        const particle = simulationParticles[selectedParticleIndex];
+        if (particle) {
+          cameraCenter.x = particle.x;
+          cameraCenter.y = particle.y;
+          cameraCenter.z = particle.z;
+          return;
+        }
+        // If the selected particle disappeared after a reset/scene change,
+        // fall back to COM.
+        selectedParticleIndex = null;
+        cameraMode = "COM";
+      }
+
+      if (cameraMode === "COM" && simulationParticles.length > 0) {
+        cameraCenter.x = weightedCenter("x");
+        cameraCenter.y = weightedCenter("y");
+        cameraCenter.z = weightedCenter("z");
+      }
+    }
+
+    function updateCameraModeButton() {
+      const button = document.getElementById("cameraModeBtn");
+      if (cameraMode === "PARTICLE" && selectedParticleIndex !== null) {
+        button.textContent = `Camera: P${selectedParticleIndex + 1}`;
+      } else if (cameraMode === "WORLD") {
+        button.textContent = "Camera: World";
+      } else {
+        button.textContent = "Camera: COM";
+      }
+    }
+
+    function toggleCameraMode() {
+      if (cameraMode === "COM" || cameraMode === "PARTICLE") {
+        updateCameraCenter();
+        cameraMode = "WORLD";
+      } else {
+        cameraMode = "COM";
+        selectedParticleIndex = null;
+        updateCameraCenter();
+      }
+
+      updateCameraModeButton();
+    }
+
+    function sliderPositionForLogValue(value, minimum, maximum) {
+      const slider = document.getElementById("viewZoomSlider");
+      const boundedValue = clamp(value, minimum, maximum);
+      const t = Math.log(boundedValue / minimum) /
+        Math.log(maximum / minimum);
+
+      return Number(slider.min) +
+        t * (Number(slider.max) - Number(slider.min));
+    }
+
+    function updateZoomDisplay() {
+      document.getElementById("viewZoomValue").textContent =
+        visualZoom < 10000
+          ? visualZoom.toFixed(2) + "×"
+          : visualZoom.toExponential(3) + "×";
+    }
+
+    function calculateAutoZoom() {
+      if (simulationParticles.length < 2) return visualZoom;
+
+      // Fit the actual projected particle bounds, not the world X/Y bounds.
+      // Rotation is applied before measuring the screen-space extent.
+      let minX = Infinity, maxX = -Infinity;
+      let minY = Infinity, maxY = -Infinity;
+      for (const particle of simulationParticles) {
+        const projected = worldDeltaToCamera(
+          particle.x - cameraCenter.x,
+          particle.y - cameraCenter.y,
+          particle.z - cameraCenter.z
+        );
+        minX = Math.min(minX, projected.x);
+        maxX = Math.max(maxX, projected.x);
+        minY = Math.min(minY, projected.y);
+        maxY = Math.max(maxY, projected.y);
+      }
+
+      // Fit around the existing camera center without shifting the view.
+      const halfWidth = Math.max(Math.abs(minX), Math.abs(maxX), 1e-12);
+      const halfHeight = Math.max(Math.abs(minY), Math.abs(maxY), 1e-12);
+      const widthLimit = canvas.width * 0.5 * AUTO_ZOOM_EDGE_FRACTION / halfWidth;
+      const heightLimit = canvas.height * 0.5 * AUTO_ZOOM_EDGE_FRACTION / halfHeight;
+      return Math.max(0.25, Math.min(MAX_VISUAL_ZOOM, widthLimit, heightLimit));
+    }
+
+    function applyAutoZoom() {
+      if (!autoZoomEnabled) {
+        return;
+      }
+
+      visualZoom = calculateAutoZoom();
+      document.getElementById("viewZoomSlider").value =
+        sliderPositionForLogValue(visualZoom, 0.25, MAX_VISUAL_ZOOM);
+      updateZoomDisplay();
+    }
+
+    function toggleAutoZoom() {
+      autoZoomEnabled = !autoZoomEnabled;
+
+      document.getElementById("autoZoomBtn").textContent =
+        autoZoomEnabled ? "Auto Zoom: ON" : "Auto Zoom: OFF";
+
+      if (autoZoomEnabled) {
+        cameraMode = "COM";
+        selectedParticleIndex = null;
+        updateCameraModeButton();
+        updateCameraCenter();
+        applyAutoZoom();
+      }
+    }
+
+    function getVisualWorldUnitsPerVoxel() {
+      /*
+        visualZoom is measured in screen pixels per world unit. Therefore the
+        visible world area is controlled only by the camera and zoom, while
+        Higgs Size merely changes how many voxels sample that same area.
+      */
+      const safeZoom = Math.max(visualZoom, 1e-9);
+      // Fixed world-space ray depth: magnification must not alter Z coverage.
+      const rayDepthWorldUnits = 12.0;
+
+      return {
+        x: canvas.width / (safeZoom * Math.max(1, size3DX)),
+        y: canvas.height / (safeZoom * Math.max(1, size3DY)),
+        z: rayDepthWorldUnits / Math.max(1, size3DZ)
+      };
+    }
+
+    function worldToField(worldX, worldY, worldZ) {
+      /*
+        De: fieldBuffer indices live in CAMERA coordinates, not fixed world
+        coordinates. Convert the stationary world point into camera XYZ first.
+
+        Camera convention:
+          +X = screen right
+          +Y = screen up
+          +Z = away from viewer
+      */
+      const fieldCenterX = size3DX * 0.5;
+      const fieldCenterY = size3DY * 0.5;
+      const fieldCenterZ = size3DZ * 0.5;
+      const unitsPerVoxel = getVisualWorldUnitsPerVoxel();
+
+      const camera = worldDeltaToCamera(
+        directDelta(worldX - cameraCenter.x),
+        directDelta(worldY - cameraCenter.y),
+        directDelta(worldZ - cameraCenter.z)
+      );
+
+      return {
+        x: fieldCenterX + camera.x / unitsPerVoxel.x,
+        // Array row 0 is the TOP of the screen, while camera +Y is UP.
+        y: fieldCenterY - camera.y / unitsPerVoxel.y,
+        z: fieldCenterZ + camera.z / unitsPerVoxel.z
+      };
+    }
+
+    function worldDeltaToCamera(dx, dy, dz) {
+      const cy = Math.cos(cameraYaw);
+      const sy = Math.sin(cameraYaw);
+      const x1 = dx * cy - dz * sy;
+      const z1 = dx * sy + dz * cy;
+
+      const cp = Math.cos(cameraPitch);
+      const sp = Math.sin(cameraPitch);
+
+      return {
+        x: x1,
+        y: dy * cp - z1 * sp,
+        z: dy * sp + z1 * cp
+      };
+    }
+
+    function cameraDeltaToWorld(cx, cy, cz) {
+      // Exact inverse of worldDeltaToCamera().
+      const cp = Math.cos(cameraPitch);
+      const sp = Math.sin(cameraPitch);
+      const y1 = cy * cp + cz * sp;
+      const z1 = -cy * sp + cz * cp;
+
+      const yawCos = Math.cos(cameraYaw);
+      const yawSin = Math.sin(cameraYaw);
+
+      return {
+        x: cx * yawCos + z1 * yawSin,
+        y: y1,
+        z: -cx * yawSin + z1 * yawCos
+      };
+    }
+
+    function voxelToScreen(worldX, worldY, worldZ = 0) {
+      const camera = worldPointToCamera(worldX, worldY, worldZ);
+
+      return {
+        x: canvas.width * 0.5 + camera.x * visualZoom,
+        // World/camera +Y is UP; HTML canvas +Y is DOWN.
+        y: canvas.height * 0.5 - camera.y * visualZoom,
+        depth: camera.z
+      };
+    }
+
+    function vectorToScreen(vector) {
+      return worldDeltaToCamera(vector.x, vector.y, vector.z);
+    }
+
+    function worldPointToCamera(worldX, worldY, worldZ) {
+      return worldDeltaToCamera(
+        directDelta(worldX - cameraCenter.x),
+        directDelta(worldY - cameraCenter.y),
+        directDelta(worldZ - cameraCenter.z)
+      );
+    }
+
+    function cameraPointToWorld(cameraX, cameraY, cameraZ) {
+      const delta = cameraDeltaToWorld(cameraX, cameraY, cameraZ);
+      return {
+        x: cameraCenter.x + delta.x,
+        y: cameraCenter.y + delta.y,
+        z: cameraCenter.z + delta.z
+      };
+    }
+
+    function niceGridSpacing(rawSpacing) {
+      const safe = Math.max(rawSpacing, 1e-300);
+      const exponent = Math.floor(Math.log10(safe));
+      const power = Math.pow(10, exponent);
+      const fraction = safe / power;
+      let niceFraction = 1;
+      if (fraction < 1.5) niceFraction = 1;
+      else if (fraction < 3.5) niceFraction = 2;
+      else if (fraction < 7.5) niceFraction = 5;
+      else niceFraction = 10;
+      return niceFraction * power;
+    }
+
+    function formatGridSpacing(value) {
+      if (value >= 0.001 && value < 10000) {
+        return Number(value.toPrecision(6)).toString();
+      }
+      return value.toExponential(2).replace("e+", "e");
+    }
+
+    function toggleAxes() {
+      axesVisible = !axesVisible;
+      document.getElementById("axesBtn").textContent = axesVisible ? "Axes: ON" : "Axes: OFF";
+    }
+
+    function toggleGrid() {
+      gridVisible = !gridVisible;
+      document.getElementById("gridBtn").textContent = gridVisible ? "Grid: ON" : "Grid: OFF";
+    }
+
+    function contrastColorAt(screenX, screenY) {
+      const x = clamp(Math.round(screenX), 0, Math.max(0, canvas.width - 1));
+      const y = clamp(Math.round(screenY), 0, Math.max(0, canvas.height - 1));
+      if (renderImageData && renderImageData.data && canvas.width > 0 && canvas.height > 0) {
+        const i = (y * canvas.width + x) * 4;
+        const d = renderImageData.data;
+        const luminance = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        return luminance > 128 ? "black" : "white";
+      }
+      return "white";
+    }
+
+    function drawWorldGridPoint(worldX, worldY, worldZ) {
+      const screen = voxelToScreen(worldX, worldY, worldZ);
+      if (screen.x < 0 || screen.x >= canvas.width ||
+          screen.y < 0 || screen.y >= canvas.height) return;
+      ctx.fillStyle = contrastColorAt(screen.x, screen.y);
+      ctx.fillRect(Math.round(screen.x), Math.round(screen.y), 2, 2);
+    }
+
+    function renderReferenceGridAndAxes() {
+      if (!gridVisible && !axesVisible) return;
+      const safeZoom = Math.max(visualZoom, 1e-12);
+      const referencePixels = Math.max(1, Math.min(canvas.width, canvas.height));
+      currentGridSpacing = niceGridSpacing((referencePixels / safeZoom) / 2.5);
+      const halfDiagonalWorld = 0.65 * Math.hypot(canvas.width, canvas.height) / safeZoom;
+      const requestedLines = Math.ceil(halfDiagonalWorld / currentGridSpacing);
+      const lineCount = Math.min(30, Math.max(1, requestedLines));
+      const extent = lineCount * currentGridSpacing;
+      const C = cameraCenter;
+
+      if (gridVisible) {
+        // Dk: draw only the intersections of the 3D reference grid. There are
+        // no dotted line segments between neighboring lattice coordinates.
+        for (let iz = -lineCount; iz <= lineCount; iz++) {
+          const z = C.z + iz * currentGridSpacing;
+          for (let iy = -lineCount; iy <= lineCount; iy++) {
+            const y = C.y + iy * currentGridSpacing;
+            for (let ix = -lineCount; ix <= lineCount; ix++) {
+              const x = C.x + ix * currentGridSpacing;
+              drawWorldGridPoint(x, y, z);
+            }
+          }
+        }
+      }
+
+      if (axesVisible) {
+        const axisExtent = Math.max(extent, currentGridSpacing * 5);
+        const axes = [
+          [{x:C.x-axisExtent,y:C.y,z:C.z},{x:C.x+axisExtent,y:C.y,z:C.z},"X"],
+          [{x:C.x,y:C.y-axisExtent,z:C.z},{x:C.x,y:C.y+axisExtent,z:C.z},"Y"],
+          [{x:C.x,y:C.y,z:C.z-axisExtent},{x:C.x,y:C.y,z:C.z+axisExtent},"Z"]
+        ];
+        ctx.save(); ctx.lineWidth = 2; ctx.font = "12px sans-serif";
+        for (const [a,b,label] of axes) {
+          const as = voxelToScreen(a.x,a.y,a.z), bs = voxelToScreen(b.x,b.y,b.z);
+          // Dl: choose contrast locally along the axis. A single black/white
+          // decision for the whole line can disappear when the line crosses
+          // both dark space and a bright Higgs region.
+          const dx = bs.x - as.x;
+          const dy = bs.y - as.y;
+          const screenLength = Math.hypot(dx, dy);
+          const segmentPixels = 4;
+          const segmentCount = Math.max(1, Math.ceil(screenLength / segmentPixels));
+          for (let segmentIndex = 0; segmentIndex < segmentCount; segmentIndex++) {
+            const t0 = segmentIndex / segmentCount;
+            const t1 = (segmentIndex + 1) / segmentCount;
+            const x0 = as.x + dx * t0;
+            const y0 = as.y + dy * t0;
+            const x1 = as.x + dx * t1;
+            const y1 = as.y + dy * t1;
+            ctx.strokeStyle = contrastColorAt((x0 + x1) * 0.5, (y0 + y1) * 0.5);
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+          }
+          if (bs.x>=0 && bs.x<canvas.width && bs.y>=0 && bs.y<canvas.height) {
+            ctx.fillStyle = contrastColorAt(bs.x,bs.y); ctx.fillText("+"+label,bs.x+4,bs.y-4);
+          }
+        }
+        ctx.restore();
+      }
+
+      ctx.save(); ctx.font = "12px sans-serif";
+      const label = `Grid: ${formatGridSpacing(currentGridSpacing)} world units`;
+      ctx.fillStyle = contrastColorAt(8,canvas.height-10); ctx.fillText(label,8,canvas.height-10); ctx.restore();
+    }
+
+    function drawArrow(x1, y1, x2, y2, lineWidth = 2, color = "white") {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const angle = Math.atan2(dy, dx);
+      const headLength = 10;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = "round";
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(
+        x2 - headLength * Math.cos(angle - Math.PI / 6),
+        y2 - headLength * Math.sin(angle - Math.PI / 6)
+      );
+      ctx.lineTo(
+        x2 - headLength * Math.cos(angle + Math.PI / 6),
+        y2 - headLength * Math.sin(angle + Math.PI / 6)
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawArrowLabel(text, x, y, color) {
+      ctx.save();
+      ctx.font = "14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = color;
+
+      // Black backing keeps the number readable over bright field colors.
+      const metrics = ctx.measureText(text);
+      const paddingX = 4;
+      const paddingY = 2;
+      const boxWidth = metrics.width + paddingX * 2;
+      const boxHeight = 18;
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+      ctx.fillRect(
+        x - boxWidth / 2,
+        y - boxHeight / 2,
+        boxWidth,
+        boxHeight
+      );
+
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function renderVectorField() {
+      /*
+        PRFV 1-0Dj direct camera ray marcher.
+
+        For FULL display mode, no visual 3D cube is generated. For every X/Y
+        display cell we step from the near (-Z) side toward +Z. Each sample:
+          camera XYZ -> rotate into world XYZ -> translate by cameraCenter
+          -> calculate the same total live + history Higgs vector used elsewhere.
+
+        The first local magnitude peak is the visible value. As soon as a
+        non-increasing ray has begun rising and the next sample is weaker than
+        the strongest value reached, the ray terminates immediately.
+
+        Higgs Size remains the X/Y display resolution and maximum Z sample
+        count. Zoom determines the world-space spacing between those samples.
+      */
+      if (resolution === "off") {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      if (
+        !renderImageData ||
+        renderImageData.width !== canvas.width ||
+        renderImageData.height !== canvas.height
+      ) {
+        renderImageData = ctx.createImageData(canvas.width, canvas.height);
+      }
+
+      const pixels = renderImageData.data;
+      new Uint32Array(pixels.buffer, pixels.byteOffset, pixels.byteLength / 4).fill(0xFF000000);
+      const screenCellsX = size3DX;
+      const screenCellsY = size3DY;
+      const depthSamples = size3DZ;
+      const scaleX = canvas.width / screenCellsX;
+      const scaleY = canvas.height / screenCellsY;
+      const unitsPerVoxel = getVisualWorldUnitsPerVoxel();
+      const fieldCenterX = size3DX * 0.5;
+      const fieldCenterY = size3DY * 0.5;
+      const fieldCenterZ = size3DZ * 0.5;
+      const arrowSamples = [];
+      const drawArrows = fieldShowsArrows();
+      const grayscale = fieldShowsMagnitude();
+      const colorsEnabled = fieldShowsColor();
+
+      // Retro rectangular sampling: original camera-space sample positions.
+      // Two scanlines of ray traces are sufficient for continuous bilinear
+      // interpolation; no 3D buffer and no full 2D ray-trace array.
+      const traceGridColor = (pixelX, pixelY) => {
+        const sampleX = pixelX / scaleX;
+        const sampleY = pixelY / scaleY;
+        const cameraX = (sampleX - fieldCenterX) * unitsPerVoxel.x;
+        const cameraY = (fieldCenterY - sampleY) * unitsPerVoxel.y;
+          let maxMagnitude = 0;
+          let maxVectorX = 0;
+          let maxVectorY = 0;
+          let maxVectorZ = 0;
+          let maxDepthIndex = 0;
+          let hasRisen = false;
+
+          for (let depthIndex = 0; depthIndex < depthSamples; depthIndex++) {
+            const cameraZ =
+              (depthIndex - fieldCenterZ) * unitsPerVoxel.z;
+
+            const world = cameraPointToWorld(cameraX, cameraY, cameraZ);
+
+            const field = calculateTotalFieldVectorAtPosition(
+              world.x,
+              world.y,
+              world.z
+            );
+            const magnitude = vectorMagnitude(
+              field.x,
+              field.y,
+              field.z
+            );
+
+            if (magnitude > maxMagnitude) {
+              maxMagnitude = magnitude;
+              maxVectorX = field.x;
+              maxVectorY = field.y;
+              maxVectorZ = field.z;
+              maxDepthIndex = depthIndex;
+              hasRisen = true;
+              continue;
+            }
+
+            // First local peak: once the ray has risen, the first weaker
+            // sample means the preceding maximum is the visible surface.
+            if (hasRisen && maxMagnitude > rayCutoff && magnitude < maxMagnitude) {
+              break;
+            }
+          }
+
+          if (maxMagnitude <= 0.001 || (!colorsEnabled && !grayscale)) return [0, 0, 0];
+
+          const normalized = normalizeVector(
+            maxVectorX,
+            maxVectorY,
+            maxVectorZ
+          );
+          const color = getColorFromVector(
+            normalized.x,
+            normalized.y,
+            normalized.z,
+            1
+          );
+
+          const brightness = clamp(maxMagnitude / 1.5, 0, 1);
+          const depthBrightness =
+            resolution === "high"
+              ? 0.65 + 0.35 *
+                (maxDepthIndex / Math.max(1, depthSamples - 1))
+              : 1;
+
+          // Grayscale uses only the resultant vector magnitude; contrast
+          // changes the transfer curve, never the physics field values.
+          const gray = 255 * (1 - Math.exp(-maxMagnitude * fieldContrast));
+          const red = grayscale ? gray : color.red * brightness * depthBrightness;
+          const green = grayscale ? gray : color.green * brightness * depthBrightness;
+          const blue = grayscale ? gray : color.blue * brightness * depthBrightness;
+
+          return [red, green, blue];
+      };
+
+
+      const sampleRow = row => {
+        const colors = new Float32Array((screenCellsX + 1) * 3);
+        for (let col = 0; col <= screenCellsX; col++) {
+          const sample = traceGridColor(col * scaleX, row * scaleY);
+          const index = col * 3;
+          colors[index] = sample[0];
+          colors[index + 1] = sample[1];
+          colors[index + 2] = sample[2];
+        }
+        return colors;
+      };
+      const writeColor = (pixelIndex, red, green, blue) => {
+        if (!grayscale) {
+          const strongest = Math.max(red, green, blue);
+          if (strongest > 0) {
+            const multiplier = Math.min(fieldContrast, 255 / strongest);
+            red *= multiplier;
+            green *= multiplier;
+            blue *= multiplier;
+          }
+        }
+        pixels[pixelIndex] = red;
+        pixels[pixelIndex + 1] = green;
+        pixels[pixelIndex + 2] = blue;
+      };
+      let upperRow = sampleRow(0);
+      for (let row = 0; row < screenCellsY; row++) {
+        const lowerRow = sampleRow(row + 1);
+        const startY = Math.max(0, Math.floor(row * scaleY));
+        const endY = Math.min(canvas.height, Math.ceil((row + 1) * scaleY));
+        for (let y = startY; y < endY; y++) {
+          const fy = ditheringEnabled ? clamp(((y + 0.5) / scaleY) - row, 0, 1) : 0;
+          for (let col = 0; col < screenCellsX; col++) {
+            const startX = Math.max(0, Math.floor(col * scaleX));
+            const endX = Math.min(canvas.width, Math.ceil((col + 1) * scaleX));
+            const a = col * 3;
+            const b = a + 3;
+            for (let x = startX; x < endX; x++) {
+              const fx = ditheringEnabled ? clamp(((x + 0.5) / scaleX) - col, 0, 1) : 0;
+              const redTop = upperRow[a] * (1 - fx) + upperRow[b] * fx;
+              const greenTop = upperRow[a+1] * (1 - fx) + upperRow[b+1] * fx;
+              const blueTop = upperRow[a+2] * (1 - fx) + upperRow[b+2] * fx;
+              const red = redTop * (1 - fy) + (lowerRow[a] * (1 - fx) + lowerRow[b] * fx) * fy;
+              const green = greenTop * (1 - fy) + (lowerRow[a+1] * (1 - fx) + lowerRow[b+1] * fx) * fy;
+              const blue = blueTop * (1 - fy) + (lowerRow[a+2] * (1 - fx) + lowerRow[b+2] * fx) * fy;
+              writeColor((y * canvas.width + x) * 4, red, green, blue);
+            }
+          }
+        }
+        upperRow = lowerRow;
+      }
+      // Arrow positions are sampled independently from the color pixels.
+      // Fractional spacing allows more than one arrow per display cell.
+      if (drawArrows) {
+        const step = Math.max(0.25, arrowSpacing);
+        let row = 0;
+        for (let sampleY = 0.5; sampleY < screenCellsY; sampleY += step, row++) {
+          const cameraY = (fieldCenterY - sampleY) * unitsPerVoxel.y;
+          const stagger = (row % 2) * step * 0.5;
+          for (let sampleX = 0.5 + stagger; sampleX < screenCellsX; sampleX += step) {
+            const cameraX = (sampleX - fieldCenterX) * unitsPerVoxel.x;
+            let maxMagnitude = 0;
+            let maxVectorX = 0;
+            let maxVectorY = 0;
+            let maxVectorZ = 0;
+            let hasRisen = false;
+            for (let depthIndex = 0; depthIndex < depthSamples; depthIndex++) {
+              const cameraZ = (depthIndex - fieldCenterZ) * unitsPerVoxel.z;
+              const world = cameraPointToWorld(cameraX, cameraY, cameraZ);
+              const field = calculateTotalFieldVectorAtPosition(world.x, world.y, world.z);
+              const magnitude = vectorMagnitude(field.x, field.y, field.z);
+              if (magnitude > maxMagnitude) {
+                maxMagnitude = magnitude;
+                maxVectorX = field.x;
+                maxVectorY = field.y;
+                maxVectorZ = field.z;
+                hasRisen = true;
+              } else if (hasRisen && maxMagnitude > rayCutoff && magnitude < maxMagnitude) {
+                break;
+              }
+            }
+            if (maxMagnitude <= 0.03) continue;
+            const cameraVector = worldDeltaToCamera(maxVectorX, maxVectorY, maxVectorZ);
+            arrowSamples.push({
+              x: sampleX * scaleX,
+              y: sampleY * scaleY,
+              vx: cameraVector.x,
+              vy: cameraVector.y,
+              vz: cameraVector.z,
+              magnitude: maxMagnitude
+            });
+          }
+        }
+      }
+
+      ctx.putImageData(renderImageData, 0, 0);
+      if (drawArrows) {
+        renderHiggsArrows(arrowSamples, scaleX, scaleY);
+      }
+    }
+
+    function renderHiggsArrows(samples, cellWidth, cellHeight) {
+      const spacingPixels = Math.min(cellWidth, cellHeight) * arrowSpacing;
+      const maxArrowLength = spacingPixels * 1.68 *
+        Math.max(0.65, Math.min(3, Math.sqrt(visualZoom / 30)));
+      ctx.save();
+      ctx.lineWidth = 1.25;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      const data = renderImageData.data;
+      for (const sample of samples) {
+        const ix = Math.max(0, Math.min(canvas.width - 1, Math.floor(sample.x)));
+        const iy = Math.max(0, Math.min(canvas.height - 1, Math.floor(sample.y)));
+        const pixelIndex = (iy * canvas.width + ix) * 4;
+        const luminance = 0.2126 * data[pixelIndex] +
+          0.7152 * data[pixelIndex + 1] + 0.0722 * data[pixelIndex + 2];
+        ctx.strokeStyle = luminance > 130 ? "#080808" : "#ffffff";
+
+        const xyMagnitude = Math.hypot(sample.vx, sample.vy);
+        const magnitude = sample.magnitude;
+        // Length encodes the full 3D magnitude, including Z-directed fields.
+        const length = maxArrowLength * Math.min(1, magnitude / 1.5);
+        if (length < 0.35) continue;
+        // Pure Z has no XY direction: draw a fixed upright tapered glyph.
+        const ux = xyMagnitude > 1e-10 ? sample.vx / xyMagnitude : 0;
+        const uy = xyMagnitude > 1e-10 ? -sample.vy / xyMagnitude : -1;
+        const nx = -uy;
+        const ny = ux;
+        const x0 = sample.x;
+        const y0 = sample.y;
+        const x1 = x0 + ux * length;
+        const y1 = y0 + uy * length;
+
+        // Two outlined edges: taper encodes Z without circles or crosses.
+        // +Z (away): narrows toward the head.
+        // -Z (toward): widens toward the head.
+        // Z near zero: approximately parallel edges.
+        const zRatio = Math.min(1, Math.abs(sample.vz) / Math.max(magnitude, 1e-10));
+        const taper = Math.min(3.5, length * 0.28) * zRatio;
+        const baseHalfWidth = 0.55 + (sample.vz > 0 ? taper : 0);
+        const tipHalfWidth = 0.55 + (sample.vz < 0 ? taper : 0);
+        ctx.beginPath();
+        ctx.moveTo(x0 + nx * baseHalfWidth, y0 + ny * baseHalfWidth);
+        ctx.lineTo(x1 + nx * tipHalfWidth, y1 + ny * tipHalfWidth);
+        ctx.moveTo(x0 - nx * baseHalfWidth, y0 - ny * baseHalfWidth);
+        ctx.lineTo(x1 - nx * tipHalfWidth, y1 - ny * tipHalfWidth);
+        // Small V head preserves the XY direction; Z changes the outline.
+        const head = Math.min(6, Math.max(0.4, length * 0.25));
+        const backX = x1 - ux * head;
+        const backY = y1 - uy * head;
+        const wing = Math.min(head * 0.45, 2.5);
+        ctx.moveTo(backX + nx * wing, backY + ny * wing);
+        ctx.lineTo(x1, y1);
+        ctx.lineTo(backX - nx * wing, backY - ny * wing);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function renderParticlesAndForces(forceVectors) {
+      const particleVectorColor = "#1687ff";
+      const forceVectorColor = "#ffe600";
+      const newVectorColor = "#00ff66";
+
+      /*
+        Shared pV/nV display scale preserves their relative magnitudes.
+        fV keeps the original visibility scaling because its values
+        are commonly much smaller.
+      */
+      const vectorArrowScale = 8;
+
+      // Physics keeps simulationParticles in creation order. Rendering uses
+      // a separate Z-depth index so nearer -Z particles are painted last.
+      const zOrder = simulationParticles.map((_, index) => index);
+      zOrder.sort((indexA, indexB) => {
+        const a = simulationParticles[indexA];
+        const b = simulationParticles[indexB];
+        return voxelToScreen(b.x, b.y, b.z).depth -
+          voxelToScreen(a.x, a.y, a.z).depth;
+      });
+
+      // Particle 1 only: show its movement for this displayed frame.
+      // The segment is cleared/replaced on every frame and has no physics role.
+      if (particle1FrameTrail) {
+        ctx.save();
+        ctx.strokeStyle =
+          simulationParticles[0]?.particleColor || "#00ff66";
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(
+          particle1FrameTrail.startScreenX,
+          particle1FrameTrail.startScreenY
+        );
+        ctx.lineTo(
+          particle1FrameTrail.endScreenX,
+          particle1FrameTrail.endScreenY
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const index of zOrder) {
+        const particle = simulationParticles[index];
+        const force = forceVectors[index];
+        const screen = voxelToScreen(particle.x, particle.y, particle.z);
+
+        const particleVector = {
+          x: particle.previousVelocityX,
+          y: particle.previousVelocityY,
+          z: particle.previousVelocityZ
+        };
+
+        const newVector = {
+          x: particle.newVelocityX,
+          y: particle.newVelocityY,
+          z: particle.newVelocityZ
+        };
+
+        const particleVectorMagnitude = vectorMagnitude(
+          particleVector.x,
+          particleVector.y,
+          particleVector.z
+        );
+
+        const forceMagnitude = vectorMagnitude(
+          force.x,
+          force.y,
+          force.z
+        );
+
+        const newVectorMagnitude = vectorMagnitude(
+          newVector.x,
+          newVector.y,
+          newVector.z
+        );
+
+        const particleVectorCamera = vectorToScreen(particleVector);
+        const newVectorCamera = vectorToScreen(newVector);
+        const forceVectorCamera = vectorToScreen(force);
+
+        // Convert conventional camera +Y UP into canvas +Y DOWN.
+        const particleVectorScreen = {
+          x: particleVectorCamera.x,
+          y: -particleVectorCamera.y,
+          z: particleVectorCamera.z
+        };
+        const newVectorScreen = {
+          x: newVectorCamera.x,
+          y: -newVectorCamera.y,
+          z: newVectorCamera.z
+        };
+        const forceVectorScreen = {
+          x: forceVectorCamera.x,
+          y: -forceVectorCamera.y,
+          z: forceVectorCamera.z
+        };
+
+        const particleVectorEndX =
+          screen.x + particleVectorScreen.x * vectorArrowScale;
+        const particleVectorEndY =
+          screen.y + particleVectorScreen.y * vectorArrowScale;
+
+        const newVectorEndX =
+          screen.x + newVectorScreen.x * vectorArrowScale;
+        const newVectorEndY =
+          screen.y + newVectorScreen.y * vectorArrowScale;
+
+        const forceDirection = normalizeVector(
+          forceVectorScreen.x,
+          forceVectorScreen.y,
+          0
+        );
+
+        const minimumForceArrowLength = 14;
+        const forceDisplayScale = 30;
+        /*
+          PRFV 1-0Ag display clamp:
+          Keep the force arrow and its numeric label on-screen. The requested
+          absolute cap is about two-thirds of the shorter screen dimension,
+          while the directional edge cap prevents diagonal arrows from still
+          carrying their labels beyond the viewport.
+        */
+        const requestedForceArrowLength =
+          forceMagnitude > 1e-9
+            ? Math.max(
+                minimumForceArrowLength,
+                forceMagnitude * forceDisplayScale
+              )
+            : 0;
+
+        const screenLengthCap =
+          Math.min(canvas.width, canvas.height) * 0.45;
+        const labelEdgeMargin = 78;
+
+        let directionalEdgeCap = screenLengthCap;
+
+        if (Math.abs(forceDirection.x) > 1e-9) {
+          const horizontalCap = forceDirection.x > 0
+            ? (canvas.width - labelEdgeMargin - screen.x) / forceDirection.x
+            : (labelEdgeMargin - screen.x) / forceDirection.x;
+          directionalEdgeCap = Math.min(directionalEdgeCap, horizontalCap);
+        }
+
+        if (Math.abs(forceDirection.y) > 1e-9) {
+          const verticalCap = forceDirection.y > 0
+            ? (canvas.height - labelEdgeMargin - screen.y) / forceDirection.y
+            : (labelEdgeMargin - screen.y) / forceDirection.y;
+          directionalEdgeCap = Math.min(directionalEdgeCap, verticalCap);
+        }
+
+        directionalEdgeCap = Math.max(0, directionalEdgeCap);
+
+        const forceArrowLength = Math.min(
+          requestedForceArrowLength,
+          screenLengthCap,
+          directionalEdgeCap
+        );
+
+        const forceEndX =
+          screen.x + forceDirection.x * forceArrowLength;
+        const forceEndY =
+          screen.y + forceDirection.y * forceArrowLength;
+
+        /*
+          Text OFF remains a clean field-and-particle view.
+        */
+        if (!nomenclature) {
+          continue;
+        }
+
+        // Blue = pV, particle vector before fV is applied.
+        drawArrow(
+          screen.x,
+          screen.y,
+          particleVectorEndX,
+          particleVectorEndY,
+          2,
+          particleVectorColor
+        );
+
+        // Yellow = fV, calculated force/slope vector.
+        drawArrow(
+          screen.x,
+          screen.y,
+          forceEndX,
+          forceEndY,
+          3,
+          forceVectorColor
+        );
+
+        // Green = nV, normalized resultant actually used for motion.
+        drawArrow(
+          screen.x,
+          screen.y,
+          newVectorEndX,
+          newVectorEndY,
+          2,
+          newVectorColor
+        );
+
+        const particleVectorDirection = normalizeVector(
+          particleVectorScreen.x,
+          particleVectorScreen.y,
+          0
+        );
+
+        const newVectorDirection = normalizeVector(
+          newVectorScreen.x,
+          newVectorScreen.y,
+          0
+        );
+
+        drawArrowLabel(
+          `pV=${particleVectorMagnitude.toFixed(2)}`,
+          particleVectorEndX + particleVectorDirection.x * 22,
+          particleVectorEndY + particleVectorDirection.y * 22,
+          particleVectorColor
+        );
+
+        drawArrowLabel(
+          `fV=${forceMagnitude.toFixed(2)}`,
+          forceEndX + forceDirection.x * 22,
+          forceEndY + forceDirection.y * 22,
+          forceVectorColor
+        );
+
+        drawArrowLabel(
+          `nV=${newVectorMagnitude.toFixed(2)}`,
+          newVectorEndX + newVectorDirection.x * 22,
+          newVectorEndY + newVectorDirection.y * 22,
+          newVectorColor
+        );
+      }
+
+      // Final particle pass: use the exact same screen transform as the arrow pass.
+      for (const index of zOrder) {
+        const particle = simulationParticles[index];
+        const screen = voxelToScreen(particle.x, particle.y, particle.z);
+
+        ctx.fillStyle = particle.particleColor || "white";
+        ctx.beginPath();
+        ctx.arc(screen.x, screen.y, 6, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.85)";
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      }
+    }
+
+    function getVectorAnglesDegrees(x, y, z) {
+      const magnitude = vectorMagnitude(x, y, z);
+
+      if (magnitude <= 1e-9) {
+        return {
+          valid: false,
+          azimuth: 0,
+          inclination: 0
+        };
+      }
+
+      return {
+        valid: true,
+        azimuth: Math.atan2(y, x) * 180 / Math.PI,
+        inclination:
+          Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI
+      };
+    }
+
+    function renderText(forceVectors) {
+      if (!nomenclature) return;
+
+      /*
+        Keep diagnostics away from the right-side sliders.
+
+        The panel begins below the left-side buttons and grows downward.
+        Text is left-aligned so it stays inside the open lower-left region.
+      */
+      const fontSize = Math.max(12, canvas.width * 0.011);
+      const lineHeight = fontSize + 3;
+      const panelX = 18;
+      const leftButtonsBottom =
+        document.getElementById("left-buttons").getBoundingClientRect().bottom;
+      let y = Math.max(leftButtonsBottom + 12, canvas.height * 0.48);
+
+      ctx.save();
+      ctx.font = `${fontSize}px sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "white";
+
+      ctx.fillText(`Scene: ${activeScene}`, panelX, y); y += lineHeight;
+      ctx.fillText(`Particles: ${simulationParticles.length}`, panelX, y); y += lineHeight;
+      ctx.fillText(`Field: ${size3DX} × ${size3DY} × ${size3DZ}`, panelX, y); y += lineHeight;
+      ctx.fillText(
+        `Time: ${timeFlowEnabled ? "running" : "stopped"} | View: ${visualZoom.toFixed(2)}×`,
+        panelX,
+        y
+      );
+      y += lineHeight;
+
+      ctx.fillStyle = "#1687ff";
+      ctx.fillText("Blue: pV (particle vector)", panelX, y); y += lineHeight;
+
+      ctx.fillStyle = "#00ff66";
+      ctx.fillText("Green: nV (accumulated velocity)", panelX, y); y += lineHeight;
+
+      ctx.fillStyle = "#ffe600";
+      ctx.fillText("Yellow: fV (force vector)", panelX, y); y += lineHeight;
+
+      ctx.fillStyle = "white";
+
+      for (let index = 0; index < forceVectors.length; index++) {
+        const particle = simulationParticles[index];
+        const force = forceVectors[index];
+
+        const pVMagnitude = vectorMagnitude(
+          particle.previousVelocityX,
+          particle.previousVelocityY,
+          particle.previousVelocityZ
+        );
+
+        const fVMagnitude = vectorMagnitude(
+          force.x,
+          force.y,
+          force.z
+        );
+
+        const nVMagnitude = vectorMagnitude(
+          particle.newVelocityX,
+          particle.newVelocityY,
+          particle.newVelocityZ
+        );
+
+        const pVAngles = getVectorAnglesDegrees(
+          particle.previousVelocityX,
+          particle.previousVelocityY,
+          particle.previousVelocityZ
+        );
+
+        const fVAngles = getVectorAnglesDegrees(
+          force.x,
+          force.y,
+          force.z
+        );
+
+        const nVAngles = getVectorAnglesDegrees(
+          particle.newVelocityX,
+          particle.newVelocityY,
+          particle.newVelocityZ
+        );
+
+        const pVDirection = normalizeVector(
+          particle.previousVelocityX,
+          particle.previousVelocityY,
+          particle.previousVelocityZ
+        );
+
+        const negativeFDirection = fVMagnitude > 1e-9
+          ? normalizeVector(-force.x, -force.y, -force.z)
+          : { x: 0, y: 0, z: 0 };
+
+        const resultantDirection = normalizeVector(
+          pVDirection.x + negativeFDirection.x,
+          pVDirection.y + negativeFDirection.y,
+          pVDirection.z + negativeFDirection.z
+        );
+
+        ctx.fillText(
+          `P${index + 1}: pV=${pVMagnitude.toFixed(3)} ` +
+          `fV/m=${fVMagnitude.toFixed(6)} ` +
+          `avg m=${particle.massAverage.toFixed(6)} ` +
+          `nV=${nVMagnitude.toFixed(3)}`,
+          panelX,
+          y
+        );
+        y += lineHeight;
+
+        ctx.fillText(
+          `     pV az=${pVAngles.azimuth.toFixed(1)}° ` +
+          `inc=${pVAngles.inclination.toFixed(1)}°`,
+          panelX,
+          y
+        );
+        y += lineHeight;
+
+        ctx.fillText(
+          fVAngles.valid
+            ? `     fV az=${fVAngles.azimuth.toFixed(1)}° ` +
+              `inc=${fVAngles.inclination.toFixed(1)}°`
+            : "     fV: zero vector",
+          panelX,
+          y
+        );
+        y += lineHeight;
+
+        ctx.fillText(
+          `     nV az=${nVAngles.azimuth.toFixed(1)}° ` +
+          `inc=${nVAngles.inclination.toFixed(1)}°`,
+          panelX,
+          y
+        );
+        y += lineHeight;
+
+        ctx.fillText(
+          `     pDir=(${pVDirection.x.toFixed(4)}, ` +
+          `${pVDirection.y.toFixed(4)}, ${pVDirection.z.toFixed(4)})`,
+          panelX,
+          y
+        );
+        y += lineHeight;
+
+        ctx.fillText(
+          `    -fDir=(${negativeFDirection.x.toFixed(4)}, ` +
+          `${negativeFDirection.y.toFixed(4)}, ` +
+          `${negativeFDirection.z.toFixed(4)})`,
+          panelX,
+          y
+        );
+        y += lineHeight;
+
+        ctx.fillText(
+          `     rDir=(${resultantDirection.x.toFixed(4)}, ` +
+          `${resultantDirection.y.toFixed(4)}, ` +
+          `${resultantDirection.z.toFixed(4)}) |nV|=${nVMagnitude.toFixed(4)}`,
+          panelX,
+          y
+        );
+        y += lineHeight;
+      }
+
+      ctx.restore();
+    }
+
+    function runOneCycle(updateTime, shouldAdvance) {
+      calculate3DSizes();
+
+      /*
+        Save one synchronized old position for every particle before any
+        particle moves.
+      */
+      const oldPositions = simulationParticles.map(particle => ({
+        x: particle.x,
+        y: particle.y,
+        z: particle.z
+      }));
+
+      /*
+        Cg: preserve Ca's live reaction source exactly. This is the current
+        field represented by Histories = 1.
+      */
+      for (let index = 0; index < simulationParticles.length; index++) {
+        setForwardReactionSource(
+          simulationParticles[index],
+          oldPositions[index],
+          shouldAdvance ? updateTime : 0
+        );
+      }
+
+      /*
+        Record one reaction-field emission at every particle's synchronized
+        pre-move position. After the move, that newest emission is one causal
+        propagation step old, so particle motion and field expansion advance
+        together using the same fixed deltaTime.
+      */
+      if (shouldAdvance) {
+        lastPhysicsDeltaTime = updateTime;
+        for (let index = 0; index < simulationParticles.length; index++) {
+          recordParticleEmission(
+            simulationParticles[index],
+            oldPositions[index]
+          );
+        }
+      }
+
+      /*
+        Move every particle first, preserving the PRFV A1.07a update order.
+      */
+      if (shouldAdvance) {
+        for (const particle of simulationParticles) {
+          advanceParticlePosition(particle, updateTime);
+        }
+      }
+
+      /*
+        Keep the render/sampling window centered on the current center of
+        mass without changing any particle position or motion vector.
+      */
+      updateCameraCenter();
+      applyAutoZoom();
+
+      /*
+        Di: FULL visual mode is sampled directly by renderVectorField(), one
+        camera ray at a time. All visual field values are calculated directly without a voxel buffer.
+      */
+
+      /*
+        Measure fV exactly as the working 6b version did.
+      */
+      const pressureVectors = simulationParticles.map((particle) =>
+        calculateDownhillForceForParticle(
+          particle,
+          { x: particle.x, y: particle.y, z: particle.z }
+        )
+      );
+
+      /*
+        Apply every calculated force only after the complete force array
+        has been produced.
+      */
+      if (shouldAdvance) {
+        for (let index = 0;
+             index < simulationParticles.length;
+             index++) {
+          updateParticleDirection(
+            simulationParticles[index],
+            pressureVectors[index],
+            updateTime
+          );
+        }
+      }
+
+      return pressureVectors;
+    }
+
+    function sceneMain(deltaTime) {
+      ensureSceneParticles();
+
+      const shouldAdvance =
+        timeFlowEnabled || pendingSteps > 0;
+
+      /*
+        PRFV 1-0Bf fixed-step correction:
+        Time ON and the Step button now run the exact same physics timestep.
+        Browser frame duration affects only when frames are drawn, not the
+        size of an individual physics cycle.
+      */
+      const updateTime =
+        FIXED_STEP_SECONDS * getSimulationSpeed();
+
+      /*
+        Cycles/frame = 1 preserves the former PRFV A1.07a timing behavior.
+        Higher values repeat the same complete physics cycle before drawing.
+      */
+      const cycleCount = getCyclesPerFrame();
+
+      // Capture Particle 1 exactly where it appears on screen before this
+      // displayed frame advances. The ending point is captured after the
+      // camera/COM and zoom have updated, so the segment shows the particle's
+      // visible motion in the current view rather than its large absolute
+      // world-space translation beneath a moving COM camera.
+      const particle1StartScreen =
+        shouldAdvance && simulationParticles.length > 0
+          ? voxelToScreen(
+              simulationParticles[0].x,
+              simulationParticles[0].y,
+              simulationParticles[0].z
+            )
+          : null;
+
+      let pressureVectors = [];
+
+      for (let cycle = 0; cycle < cycleCount; cycle++) {
+        pressureVectors = runOneCycle(updateTime, shouldAdvance);
+      }
+
+      if (particle1StartScreen && simulationParticles.length > 0) {
+        const particle1EndScreen = voxelToScreen(
+          simulationParticles[0].x,
+          simulationParticles[0].y,
+          simulationParticles[0].z
+        );
+
+        particle1FrameTrail = {
+          startScreenX: particle1StartScreen.x,
+          startScreenY: particle1StartScreen.y,
+          endScreenX: particle1EndScreen.x,
+          endScreenY: particle1EndScreen.y
+        };
+      } else {
+        particle1FrameTrail = null;
+      }
+
+      if (
+        shouldAdvance &&
+        !timeFlowEnabled &&
+        pendingSteps > 0
+      ) {
+        pendingSteps--;
+      }
+
+      /*
+        Render only the final cycle's field and particle state.
+      */
+      renderVectorField();
+      renderReferenceGridAndAxes();
+      renderParticlesAndForces(pressureVectors);
+      renderInspectorSampleMarker();
+      renderText(pressureVectors);
+      updateParticleInspector();
+
+      const label = document.getElementById("label");
+      if (activeScene === "particle") {
+        label.textContent = "Scene: Particle (Experimental)";
+      } else if (activeScene === "custom") {
+        label.textContent = `Scene: Custom (${simulationParticles.length} particles)`;
+      } else {
+        label.textContent = `Scene: Pair System (${getPairCount()} pairs)`;
+      }
+    }
+
+    function draw() {
+      const currentFrameSec = performance.now() / 1000;
+      let deltaTime = currentFrameSec - previousFrameSec;
+      previousFrameSec = currentFrameSec;
+
+      deltaTime = clamp(deltaTime, 0, 0.05);
+
+      sceneMain(deltaTime);
+
+      requestAnimationFrame(draw);
+    }
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      width = canvas.width;
+      height = canvas.height;
+      centerX = width / 2;
+      centerY = height / 2;
+
+      renderImageData = null;
+      activeScene = "";
+      previousFrameSec = performance.now() / 1000;
+    }
+
+    function resetSimulation() {
+      activeScene = "";
+      simulationParticles = [];
+      selectedParticleIndex = null;
+      // Reset the camera together with the particle system.
+      cameraMode = "WORLD";
+      cameraCenter = { x: 0, y: 0, z: 0 };
+      cameraYaw = 0;
+      cameraPitch = 0;
+      autoZoomEnabled = false;
+      document.getElementById("autoZoomBtn").textContent = "Auto Zoom: OFF";
+      visualZoom = getViewZoom();
+      updateZoomDisplay();
+      updateCameraModeButton();
+      pendingSteps = 0;
+      particle1FrameTrail = null;
+      previousFrameSec = performance.now() / 1000;
+      ensureSceneParticles();
+    }
+
+    function setCurrentPairSeparation(desiredHalfSeparation) {
+      if (simulationParticles.length < 2) {
+        return;
+      }
+
+      // Particle pairs are stored as [0,1], [2,3], [4,5].
+      for (let index = 0; index + 1 < simulationParticles.length; index += 2) {
+        const particleA = simulationParticles[index];
+        const particleB = simulationParticles[index + 1];
+
+        const midpointX = (particleA.x + particleB.x) * 0.5;
+        const midpointY = (particleA.y + particleB.y) * 0.5;
+        const midpointZ = (particleA.z + particleB.z) * 0.5;
+
+        let directionX = particleB.x - particleA.x;
+        let directionY = particleB.y - particleA.y;
+        let directionZ = particleB.z - particleA.z;
+
+        let distance = vectorMagnitude(directionX, directionY, directionZ);
+
+        if (distance <= 1e-9) {
+          // Preserve a usable axis if both particles currently overlap.
+          directionX = 1;
+          directionY = 0;
+          directionZ = 0;
+          distance = 1;
+        }
+
+        directionX /= distance;
+        directionY /= distance;
+        directionZ /= distance;
+
+        particleA.x = midpointX - directionX * desiredHalfSeparation;
+        particleA.y = midpointY - directionY * desiredHalfSeparation;
+        particleA.z = midpointZ - directionZ * desiredHalfSeparation;
+
+        particleB.x = midpointX + directionX * desiredHalfSeparation;
+        particleB.y = midpointY + directionY * desiredHalfSeparation;
+        particleB.z = midpointZ + directionZ * desiredHalfSeparation;
+      }
+    }
+
+    function rescaleParticleVelocities() {
+      const intrinsicSpeed = getIntrinsicSpeed();
+
+      for (const particle of simulationParticles) {
+        const direction = normalizeVector(
+          particle.velocityX,
+          particle.velocityY,
+          particle.velocityZ
+        );
+
+        if (vectorMagnitude(direction.x, direction.y, direction.z) > 0) {
+          particle.velocityX = direction.x * intrinsicSpeed;
+          particle.velocityY = direction.y * intrinsicSpeed;
+          particle.velocityZ = direction.z * intrinsicSpeed;
+        }
+      }
+    }
+
+    function cycleScene() {
+      if (currentScene === "custom") {
+        currentScene = "hadron";
+      } else {
+        currentScene = currentScene === "particle" ? "hadron" : "particle";
+      }
+
+      document.getElementById("sceneBtn").textContent =
+        currentScene === "particle"
+          ? "Scene: Particle (Experimental)"
+          : "Scene: Pair System";
+
+      selectedParticleIndex = null;
+      cameraMode = "COM";
+      updateCameraModeButton();
+      resetSimulation();
+    }
+
+
+    function snapshotCurrentParticlesForEditor() {
+      if (simulationParticles.length > 0) {
+        return simulationParticles.map((particle) => ({
+          x: particle.x,
+          y: particle.y,
+          z: particle.z,
+          vx: particle.velocityX,
+          vy: particle.velocityY,
+          vz: particle.velocityZ,
+          energy: particle.energy
+        }));
+      }
+
+      const cx = size3DX > 0 ? size3DX / 2 : 32;
+      const cy = size3DY > 0 ? size3DY / 2 : 32;
+      const cz = size3DZ > 0 ? size3DZ / 2 : 32;
+      return [{
+        x: cx, y: cy, z: cz,
+        vx: getIntrinsicSpeed(), vy: 0, vz: 0, energy: 1
+      }];
+    }
+
+    function formatParticleInput(value) {
+      return Number.isFinite(value)
+        ? String(Math.round(value * 1000000) / 1000000)
+        : "0";
+    }
+
+    function readParticleEditorRows() {
+      const rows = document.querySelectorAll("#particleEditorRows .particleEditRow");
+      const definitions = [];
+
+      for (const row of rows) {
+        const get = (name) => Number(row.querySelector(`[data-field="${name}"]`).value);
+        definitions.push({
+          x: get("x"), y: get("y"), z: get("z"),
+          vx: get("vx"), vy: get("vy"), vz: get("vz"),
+          energy: get("energy")
+        });
+      }
+
+      return definitions;
+    }
+
+    function rebuildParticleEditorRows(count, seedDefinitions = null) {
+      const rowsContainer = document.getElementById("particleEditorRows");
+      const existing = seedDefinitions || readParticleEditorRows();
+      const safeCount = Math.max(1, Math.min(24, Math.round(Number(count) || 1)));
+      document.getElementById("customParticleCount").value = String(safeCount);
+
+      rowsContainer.innerHTML = "";
+
+      const cx = size3DX > 0 ? size3DX / 2 : 32;
+      const cy = size3DY > 0 ? size3DY / 2 : 32;
+      const cz = size3DZ > 0 ? size3DZ / 2 : 32;
+
+      for (let index = 0; index < safeCount; index++) {
+        const seed = existing[index] || {
+          x: cx + index * 0.25,
+          y: cy,
+          z: cz,
+          vx: getIntrinsicSpeed(),
+          vy: 0,
+          vz: 0,
+          energy: 1
+        };
+
+        const row = document.createElement("div");
+        row.className = "particleEditRow";
+        row.innerHTML = `
+          <strong>P${index + 1}</strong>
+          <input type="number" step="any" data-field="x" value="${formatParticleInput(seed.x)}">
+          <input type="number" step="any" data-field="y" value="${formatParticleInput(seed.y)}">
+          <input type="number" step="any" data-field="z" value="${formatParticleInput(seed.z)}">
+          <input class="velocityField" type="number" step="any" data-field="vx" value="${formatParticleInput(seed.vx)}">
+          <input class="velocityField" type="number" step="any" data-field="vy" value="${formatParticleInput(seed.vy)}">
+          <input class="velocityField" type="number" step="any" data-field="vz" value="${formatParticleInput(seed.vz)}">
+          <input type="number" step="any" min="0" data-field="energy" value="${formatParticleInput(seed.energy ?? 1)}">
+        `;
+        rowsContainer.appendChild(row);
+      }
+    }
+
+    function openParticleEditor() {
+      const seed =
+        currentScene === "custom" && customParticleDefinitions.length > 0
+          ? customParticleDefinitions
+          : snapshotCurrentParticlesForEditor();
+
+      rebuildParticleEditorRows(seed.length, seed);
+      // Compare against what the editor displayed, not moving live particles.
+      editorOpenedDefinitions = readParticleEditorRows();
+      document.getElementById("particleEditorOverlay").style.display = "flex";
+    }
+
+    function closeParticleEditor() {
+      document.getElementById("particleEditorOverlay").style.display = "none";
+    }
+
+    function applyCustomParticles() {
+      const definitions = readParticleEditorRows();
+
+      for (const definition of definitions) {
+        if (
+          !Number.isFinite(definition.x) ||
+          !Number.isFinite(definition.y) ||
+          !Number.isFinite(definition.z) ||
+          !Number.isFinite(definition.vx) ||
+          !Number.isFinite(definition.vy) ||
+          !Number.isFinite(definition.vz) ||
+          !Number.isFinite(definition.energy) ||
+          definition.energy < 0
+        ) {
+          alert("Every X/Y/Z, Vx/Vy/Vz, and E value must be valid; energy cannot be negative.");
+          return;
+        }
+      }
+
+      const fields = ["x", "y", "z", "vx", "vy", "vz", "energy"];
+      const resetDefinitions = initialParticleDefinitions.length
+        ? initialParticleDefinitions
+        : snapshotCurrentParticlesForEditor();
+
+      // Only explicitly edited fields become new reset defaults.
+      customParticleDefinitions = definitions.map((definition, index) => {
+        const baseline = resetDefinitions[index] || definition;
+        const opened = editorOpenedDefinitions[index];
+        const updated = { ...baseline };
+        for (const field of fields) {
+          if (!opened || definition[field] !== opened[field]) {
+            updated[field] = definition[field];
+          }
+        }
+        return updated;
+      });
+      currentScene = "custom";
+      document.getElementById("sceneBtn").textContent = "Scene: Custom";
+
+      selectedParticleIndex = null;
+      cameraMode = "COM";
+      updateCameraModeButton();
+      resetSimulation();
+      closeParticleEditor();
+    }
+
+    document.getElementById("customParticleCount").addEventListener("change", (event) => {
+      rebuildParticleEditorRows(event.target.value);
+    });
+
+    function stepSimulation() {
+      if (timeFlowEnabled) {
+        timeFlowEnabled = false;
+        document.getElementById("timeFlowBtn").textContent = "Time: OFF";
+      }
+
+      pendingSteps++;
+      previousFrameSec = performance.now() / 1000;
+    }
+
+    function toggleDirectionMode() {
+      directionMode = directionMode === "AVERAGED"
+        ? "DIRECT"
+        : directionMode === "DIRECT"
+          ? "NORMALIZED_AVERAGE"
+          : "AVERAGED";
+      document.getElementById("directionModeBtn").textContent =
+        directionMode === "AVERAGED"
+          ? "Direction: Averaged"
+          : directionMode === "DIRECT"
+            ? "Direction: Direct -fV"
+            : "Direction: Normalized Average";
+    }
+
+    function toggleNomenclature() {
+      nomenclature = !nomenclature;
+      document.getElementById("nomenclatureBtn").textContent =
+        nomenclature ? "Text: ON" : "Text: OFF";
+    }
+
+    function toggleTimeFlow() {
+      timeFlowEnabled = !timeFlowEnabled;
+      document.getElementById("timeFlowBtn").textContent =
+        timeFlowEnabled ? "Time: ON" : "Time: OFF";
+      previousFrameSec = performance.now() / 1000;
+    }
+
+    function toggleColorMode() {
+      colorMode = colorMode === "additive" ? "subtractive" :
+                  colorMode === "subtractive" ? "calculated" : "additive";
+      document.getElementById("toggleColorModeBtn").textContent =
+        `Color Mode: ${colorMode}`;
+    }
+
+    function toggleFieldEmissionMode() {
+      fieldEmissionMode =
+        fieldEmissionMode === "FULL"
+          ? "LOCAL_27"
+          : "FULL";
+
+      document.getElementById("fieldEmissionModeBtn").textContent =
+        fieldEmissionMode === "FULL"
+          ? "Field: FULL"
+          : "Field: LOCAL 27";
+    }
+
+    function toggleResolutionMode() {
+      if (resolution === "off") {
+        resolution = "low";
+      } else if (resolution === "low") {
+        resolution = "medium";
+      } else if (resolution === "medium") {
+        resolution = "high";
+      } else {
+        resolution = "off";
+      }
+
+      document.getElementById("toggleResolutionBtn").textContent =
+        `Resolution: ${resolution}`;
+    }
+
+    document.getElementById("arrowSpacingSlider").addEventListener("input", (event) => {
+      arrowSpacing = Number(event.target.value);
+      document.getElementById("arrowSpacingValue").textContent = String(arrowSpacing);
+    });
+    document.getElementById("fieldContrastSlider").addEventListener("input", (event) => {
+      fieldContrast = Number(event.target.value) / 10;
+      document.getElementById("fieldContrastValue").textContent = fieldContrast.toFixed(1);
+    });
+
+    document.getElementById("viewZoomSlider").addEventListener("input", () => {
+      autoZoomEnabled = false;
+      document.getElementById("autoZoomBtn").textContent = "Auto Zoom: OFF";
+      visualZoom = getViewZoom();
+      updateZoomDisplay();
+    });
+
+    /*
+      PRFV 1-0Aa mouse-wheel visual zoom.
+      Wheel up zooms closer; wheel down zooms farther. Manual wheel input
+      disables Auto Zoom, exactly like moving the Closer/Farther slider.
+      The exponential mapping keeps wheel zoom proportional across the full
+      0.25x to 2,000,000x range.
+    */
+
+    // Read-only inspection of the existing 27 stored Higgs magnitudes.
+    let inspectorParticleIndex = null;
+    let inspectorSelectedSample = null;
+    let inspectorLastText = "";
+    document.getElementById("inspectorClose").addEventListener("click", () => {
+      document.getElementById("sampleInspector").hidden = true;
+      inspectorParticleIndex = null;
+      inspectorSelectedSample = null;
+    });
+    function inspectorSampleWorld(particle, sampleIndex) {
+      const origin = particle.inspectorSampleOrigin || particle;
+      if (sampleIndex === 0) return {x:origin.x,y:origin.y,z:origin.z};
+      const d = slopeSampleDirections[sampleIndex-1];
+      const radius = particle.inspectorSampleRadius ?? 0;
+      return {x:origin.x+d.x*radius,y:origin.y+d.y*radius,z:origin.z+d.z*radius};
+    }
+    function inspectorVectorText(v) {
+      if (!v) return "not calculated";
+      return `(${v.x.toFixed(5)}, ${v.y.toFixed(5)}, ${v.z.toFixed(5)})`;
+    }
+    function updateParticleInspector() {
+      const root = document.getElementById("sampleInspector");
+      if (root.hidden || inspectorParticleIndex === null) return;
+      const particle = simulationParticles[inspectorParticleIndex];
+      if (!particle) {root.hidden=true;inspectorParticleIndex=null;return;}
+      const values=particle.localHiggs27;
+      const outer=Array.from(values).slice(1);
+      const min=Math.min(...outer), max=Math.max(...outer);
+      const key=[inspectorParticleIndex,inspectorSelectedSample, ...values,
+        particle.velocity.x,particle.velocity.y,particle.velocity.z,
+        particle.inspectorCalculatedVector?.x,particle.inspectorCalculatedVector?.y,
+        particle.inspectorCalculatedVector?.z,
+        particle.inspectorSampleRadius,particle.inspectorNearestDistance].join('|');
+      if (key===inspectorLastText) return;
+      inspectorLastText=key;
+      document.getElementById("inspectorTitle").textContent=`Particle P${inspectorParticleIndex+1} — 26 samples (3D shown)`;
+      const slices=document.getElementById("inspectorSlices");
+      slices.replaceChildren();
+      for(let z=-1;z<=1;z++) {
+        const column=document.createElement('div');
+        const heading=document.createElement('div');heading.textContent=`Z ${z>0?'+':''}${z}`;
+        heading.style.textAlign='center';column.append(heading);
+        const grid=document.createElement('div');grid.className='sampleSlice';
+        for(let y=-1;y<=1;y++) for(let x=-1;x<=1;x++) {
+          const directionIndex=slopeSampleDirections.findIndex(d=>
+            (x===0&&Math.abs(d.x)<1e-8 || x!==0&&Math.sign(d.x)===x) &&
+            (y===0&&Math.abs(d.y)<1e-8 || y!==0&&Math.sign(d.y)===y) &&
+            (z===0&&Math.abs(d.z)<1e-8 || z!==0&&Math.sign(d.z)===z));
+          const i=x===0&&y===0&&z===0?0:directionIndex+1;
+          const b=document.createElement('button');b.type='button';
+          b.textContent=i===0?'fV':String(i);
+          b.title=i===0?'Calculated directional vector':`Sample ${i}: ${values[i].toPrecision(6)}`;
+          if(i===0)b.classList.add('sampleCenter');
+          else if(max===min) {b.classList.add('sampleMax','sampleMin');}
+          else if(values[i]===max)b.classList.add('sampleMax');
+          else if(values[i]===min)b.classList.add('sampleMin');
+          if(i===inspectorSelectedSample)b.classList.add('sampleSelected');
+          b.onclick=()=>{inspectorSelectedSample=i;inspectorLastText='';updateParticleInspector();};
+          grid.append(b);
+        }
+        column.append(grid);slices.append(column);
+      }
+      const sel=inspectorSelectedSample;
+      let details=`Sample radius: ${(particle.inspectorSampleRadius ?? 0).toPrecision(7)}  Nearest particle: ${Number.isFinite(particle.inspectorNearestDistance) ? particle.inspectorNearestDistance.toPrecision(7) : 'none'}\n`;
+      details+=`Max (red): ${max.toPrecision(7)}  Min (green): ${min.toPrecision(7)}\n`;
+      details+=`Raw 26-sample vector: ${inspectorVectorText(particle.inspectorRawVector)}\n`;
+      details+=`Calculated fV: ${inspectorVectorText(particle.inspectorCalculatedVector)}\n`;
+      details+=`Final nV: ${inspectorVectorText(particle.velocity)}\n`;
+      if(sel!==null) {
+        const pos=inspectorSampleWorld(particle,sel);
+        details+=`Selected ${sel===0?'center':`sample ${sel}`} — magnitude ${values[sel].toPrecision(8)}\n`;
+        details+=`World position: ${inspectorVectorText(pos)}`;
+      }
+      document.getElementById('inspectorDetails').textContent=details;
+      const list=document.getElementById('inspectorList');list.replaceChildren();
+      for(let i=1;i<=26;i++) {
+        const row=document.createElement('div');
+        row.textContent=`${String(i).padStart(2,'0')}: ${values[i].toPrecision(8)}`;
+        if(i===sel)row.className='active';
+        row.onclick=()=>{inspectorSelectedSample=i;inspectorLastText='';updateParticleInspector();};
+        list.append(row);
+      }
+    }
+    function renderInspectorSampleMarker() {
+      if (inspectorParticleIndex === null) return;
+      const particle = simulationParticles[inspectorParticleIndex];
+      if (!particle) return;
+      const origin = particle.inspectorSampleOrigin || particle;
+      const center = voxelToScreen(origin.x, origin.y, origin.z);
+      const values = particle.localHiggs27;
+      const outer = Array.from(values).slice(1);
+      const minimum = Math.min(...outer);
+      const maximum = Math.max(...outer);
+      ctx.save();
+      ctx.font = '10px sans-serif';
+      ctx.textBaseline = 'middle';
+      // Draw every actual 26-point force measurement. No extra field queries.
+      for (let sampleIndex = 1; sampleIndex <= 26; sampleIndex++) {
+        const pos = inspectorSampleWorld(particle, sampleIndex);
+        const screen = voxelToScreen(pos.x, pos.y, pos.z);
+        if (!Number.isFinite(screen.x) || !Number.isFinite(screen.y)) continue;
+        const selected = inspectorSelectedSample === sampleIndex;
+        const isMaximum = values[sampleIndex] === maximum;
+        const isMinimum = values[sampleIndex] === minimum;
+        const color = selected ? '#fff06a' : isMaximum && !isMinimum ? '#ff6666' : isMinimum && !isMaximum ? '#6bff91' : '#d4e5ff';
+        if (selected) {
+          ctx.strokeStyle = '#fff06a';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(center.x, center.y);
+          ctx.lineTo(screen.x, screen.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = selected ? 2.5 : 1.25;
+        ctx.beginPath();
+        ctx.rect(screen.x - (selected ? 5 : 3), screen.y - (selected ? 5 : 3), selected ? 10 : 6, selected ? 10 : 6);
+        ctx.stroke();
+        ctx.fillStyle = '#07101b';
+        ctx.fillRect(screen.x + 5, screen.y - 10, 17, 12);
+        ctx.fillStyle = color;
+        ctx.fillText(String(sampleIndex), screen.x + 7, screen.y - 4);
+      }
+      ctx.restore();
+    }
+
+    function selectParticleAtScreen(screenX, screenY) {
+      if (simulationParticles.length === 0) return false;
+
+      const hitRadius = 18;
+      let nearestIndex = -1;
+      let nearestDistance = hitRadius;
+
+      for (let index = 0; index < simulationParticles.length; index++) {
+        const particle = simulationParticles[index];
+        const screen = voxelToScreen(particle.x, particle.y, particle.z);
+        const distance = Math.hypot(screenX - screen.x, screenY - screen.y);
+        if (distance <= nearestDistance) {
+          nearestDistance = distance;
+          nearestIndex = index;
+        }
+      }
+
+      if (nearestIndex < 0) return false;
+
+      selectedParticleIndex = nearestIndex;
+      inspectorParticleIndex = nearestIndex;
+      inspectorSelectedSample = null;
+      document.getElementById("sampleInspector").hidden = false;
+      updateParticleInspector();
+      // Selecting a particle must not move or track the camera.
+      return true;
+    }
+
+    /*
+      PRFV 1-0Be World-view panning.
+      This changes only cameraCenter, which is used by rendering. Particle
+      positions, velocities, force sampling, and the physics update are untouched.
+    */
+    let worldPanPointerId = null;
+    let worldPanLastX = 0;
+    let worldPanLastY = 0;
+    let rotatePointerId = null;
+    let rotateLastX = 0;
+    let rotateLastY = 0;
+    let pointerDownX = 0;
+    let pointerDownY = 0;
+    let pointerDragged = false;
+
+    canvas.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+    });
+
+    canvas.addEventListener("pointerdown", (event) => {
+      if (event.button === 2) {
+        rotatePointerId = event.pointerId;
+        rotateLastX = event.clientX;
+        rotateLastY = event.clientY;
+        canvas.setPointerCapture(event.pointerId);
+        event.preventDefault();
+        return;
+      }
+
+      if (event.button !== 0) return;
+
+      pointerDownX = event.clientX;
+      pointerDownY = event.clientY;
+      pointerDragged = false;
+
+      {
+        worldPanPointerId = event.pointerId;
+        worldPanLastX = event.clientX;
+        worldPanLastY = event.clientY;
+        canvas.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      }
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      if (rotatePointerId === event.pointerId) {
+        const deltaX = event.clientX - rotateLastX;
+        const deltaY = event.clientY - rotateLastY;
+
+        cameraYaw += deltaX * 0.008;
+        cameraPitch += deltaY * 0.008;
+        // Allow full vertical rotation through the poles, without pitch clamping.
+        // Trigonometric transforms remain continuous across every revolution.
+        if (Math.abs(cameraPitch) > Math.PI * 2) {
+          cameraPitch %= Math.PI * 2;
+        }
+
+        rotateLastX = event.clientX;
+        rotateLastY = event.clientY;
+        event.preventDefault();
+        return;
+      }
+
+      if (worldPanPointerId !== event.pointerId) {
+        return;
+      }
+
+      const deltaScreenX = event.clientX - worldPanLastX;
+      const deltaScreenY = event.clientY - worldPanLastY;
+      if (Math.hypot(event.clientX - pointerDownX, event.clientY - pointerDownY) > 6) {
+        if (!pointerDragged) {
+          cameraMode = "WORLD";
+          updateCameraModeButton();
+        }
+        pointerDragged = true;
+      }
+      if (!pointerDragged) {
+        worldPanLastX = event.clientX;
+        worldPanLastY = event.clientY;
+        return;
+      }
+      const safeZoom = Math.max(visualZoom, 1e-9);
+
+      // Dj: a screen drag is a camera-space displacement. Rotate it back into
+      // world space so panning stays attached to the rotated view.
+      const panWorld = cameraDeltaToWorld(
+        -deltaScreenX / safeZoom,
+         deltaScreenY / safeZoom,
+         0
+      );
+      cameraCenter.x += panWorld.x;
+      cameraCenter.y += panWorld.y;
+      cameraCenter.z += panWorld.z;
+
+      worldPanLastX = event.clientX;
+      worldPanLastY = event.clientY;
+      event.preventDefault();
+    });
+
+    function endWorldPan(event) {
+      const wasRotation = rotatePointerId === event.pointerId;
+      const wasWorldPan = worldPanPointerId === event.pointerId;
+
+      if ((wasRotation || wasWorldPan) &&
+          canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+      }
+
+      if (wasRotation) {
+        rotatePointerId = null;
+        event.preventDefault();
+        return;
+      }
+
+      if (wasWorldPan) worldPanPointerId = null;
+
+      const moved = pointerDragged ||
+        Math.hypot(event.clientX - pointerDownX, event.clientY - pointerDownY) > 6;
+
+      if (event.type === "pointerup" && event.button === 0 && !moved) {
+        const rect = canvas.getBoundingClientRect();
+        selectParticleAtScreen(
+          event.clientX - rect.left,
+          event.clientY - rect.top
+        );
+      }
+
+      if (wasWorldPan) event.preventDefault();
+    }
+
+    canvas.addEventListener("pointerup", endWorldPan);
+    canvas.addEventListener("pointercancel", endWorldPan);
+
+    canvas.addEventListener("wheel", (event) => {
+      event.preventDefault();
+
+      autoZoomEnabled = false;
+      document.getElementById("autoZoomBtn").textContent = "Auto Zoom: OFF";
+
+      const wheelSensitivity = 0.0015;
+      const zoomFactor = Math.exp(-event.deltaY * wheelSensitivity);
+
+      visualZoom = clamp(
+        visualZoom * zoomFactor,
+        0.25,
+        MAX_VISUAL_ZOOM
+      );
+
+      document.getElementById("viewZoomSlider").value =
+        sliderPositionForLogValue(visualZoom, 0.25, MAX_VISUAL_ZOOM);
+
+      updateZoomDisplay();
+    }, { passive: false });
+
+    document.getElementById("baryonSpacingSlider")
+      .addEventListener("input", () => {
+        document.getElementById("baryonSpacingValue").textContent =
+          baryonSpacingFromSlider().toFixed(3);
+
+        /*
+          Pair-center spacing defines baryon initial geometry, so rebuild
+          only when the baryon scene is active.
+        */
+        if (currentScene === "hadron" || currentScene === "baryon") {
+          resetSimulation();
+        }
+      });
+
+    document.getElementById("pairCountSlider")
+      .addEventListener("input", () => {
+        document.getElementById("pairCountValue").textContent =
+          String(getPairCount());
+
+        // The selected count is applied on Reset particles. If the pair
+        // system is active, rebuild immediately so the slider is responsive.
+        if (currentScene === "hadron" || currentScene === "baryon") {
+          resetSimulation();
+        }
+      });
+
+    document.getElementById("separationSlider").addEventListener("input", () => {
+      const separation = separationFromSlider();
+
+      document.getElementById("separationValue").textContent =
+        separation.toFixed(3);
+
+      // Change only the distance within each current pair. Preserve each
+      // pair's midpoint, orientation, velocity, scene, and elapsed state.
+      setCurrentPairSeparation(separation);
+    });
+
+    document.getElementById("speedSlider").addEventListener("input", () => {
+      document.getElementById("speedValue").textContent =
+        getIntrinsicSpeed().toFixed(3);
+      rescaleParticleVelocities();
+    });
+
+    document.getElementById("cyclesPerFrameSlider")
+      .addEventListener("input", () => {
+        document.getElementById("cyclesPerFrameValue").textContent =
+          String(getCyclesPerFrame());
+      });
+
+    document.getElementById("simulationSpeedSlider")
+      .addEventListener("input", () => {
+        document.getElementById("simulationSpeedValue").textContent =
+          getSimulationSpeed().toFixed(3) + "×";
+
+        // History entries are evenly spaced in simulation time. Changing the
+        // step size changes that spacing, so discard the incompatible backlog.
+        lastPhysicsDeltaTime = FIXED_STEP_SECONDS * getSimulationSpeed();
+        clearAllParticleHistories();
+      });
+
+    document.getElementById("higgsSizeSlider")
+      .addEventListener("input", () => {
+        selectedHiggsSize = getSelectedHiggsSize();
+
+        document.getElementById("higgsSizeValue").textContent =
+          `${selectedHiggsSize}³`;
+
+        /*
+          Reallocate only the visual sampling grid. Particle positions, camera
+          zoom, momentum, and elapsed simulation state remain unchanged.
+        */
+          renderImageData = null;
+      });
+
+    document.getElementById("historyCountSlider")
+      .addEventListener("input", () => {
+        selectedHistoryCount = Math.max(1, Math.min(256, Number(document.getElementById("historyCountSlider").value)));
+        document.getElementById("historyCountValue").textContent = String(selectedHistoryCount);
+      });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    document.getElementById("sceneBtn").textContent = "Scene: Pair System";
+    document.getElementById("historyCountSlider").value = "1";
+    document.getElementById("historyCountValue").textContent = "1";
+    selectedHistoryCount = 1;
+    updateCameraModeButton();
+    updateCameraCenter();
+    visualZoom = getViewZoom();
+    updateZoomDisplay();
+
+    document.getElementById("separationValue").textContent =
+      separationFromSlider().toFixed(3);
+
+    document.getElementById("baryonSpacingValue").textContent =
+      baryonSpacingFromSlider().toFixed(3);
+
+    document.getElementById("pairCountValue").textContent =
+      String(getPairCount());
+
+    document.getElementById("speedValue").textContent =
+      getIntrinsicSpeed().toFixed(3);
+    document.getElementById("cyclesPerFrameValue").textContent =
+      String(getCyclesPerFrame());
+
+    selectedHiggsSize = getSelectedHiggsSize();
+
+    document.getElementById("higgsSizeValue").textContent =
+      `${selectedHiggsSize}³`;
+
+    document.getElementById("simulationSpeedValue").textContent =
+      getSimulationSpeed().toFixed(3) + "×";
+
+    document.getElementById("cyclesPerFrameValue").textContent =
+      String(getCyclesPerFrame());
+
+    resizeCanvas();
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
